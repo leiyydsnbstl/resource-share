@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>管理后台 - 资源分享站</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container">
+      <a href="/" class="logo">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        资源分享站
+      </a>
+      <div class="nav-links">
+        <a href="/">首页</a>
+        <a href="/admin.html">管理后台</a>
+        <div class="user-info" id="user-info">
+          <span id="user-email"></span>
+          <button class="btn btn-sm btn-outline" onclick="logout()">退出</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container" style="padding-top:40px;">
+    <section class="admin-section">
+      <h2>添加资源</h2>
+      <div class="admin-form">
+        <form id="add-form" onsubmit="handleAdd(event)">
+          <div class="form-row">
+            <div class="form-group">
+              <label>资源标题 *</label>
+              <input type="text" id="add-title" placeholder="例如：Photoshop 2024" required>
+            </div>
+            <div class="form-group">
+              <label>分类</label>
+              <input type="text" id="add-category" placeholder="例如：设计工具">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>网盘链接 *</label>
+            <input type="url" id="add-link" placeholder="https://pan.baidu.com/s/..." required>
+          </div>
+          <div class="form-group">
+            <label>描述</label>
+            <textarea id="add-description" placeholder="资源描述、版本信息、提取码等..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-success" id="add-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            添加资源
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <section class="admin-section">
+      <h2>资源管理</h2>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>标题</th>
+              <th>分类</th>
+              <th>下载次数</th>
+              <th>创建时间</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="resources-tbody">
+            <tr><td colspan="6" style="text-align:center;color:var(--text-muted);">加载中...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-overlay" id="edit-modal">
+    <div class="modal" style="max-width:560px;">
+      <h3>编辑资源</h3>
+      <form id="edit-form" onsubmit="handleEditSave(event)">
+        <input type="hidden" id="edit-id">
+        <div class="form-row">
+          <div class="form-group">
+            <label>资源标题 *</label>
+            <input type="text" id="edit-title" required>
+          </div>
+          <div class="form-group">
+            <label>分类</label>
+            <input type="text" id="edit-category">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>网盘链接 *</label>
+          <input type="url" id="edit-link" required>
+        </div>
+        <div class="form-group">
+          <label>描述</label>
+          <textarea id="edit-description"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" onclick="closeEditModal()">取消</button>
+          <button type="submit" class="btn btn-primary" id="edit-btn">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="delete-modal">
+    <div class="modal" style="max-width:400px;">
+      <h3>确认删除</h3>
+      <p style="color:var(--text-muted);margin:16px 0;">确定要删除「<span id="delete-title" style="color:var(--text);"></span>」吗？此操作不可撤销。</p>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeDeleteModal()">取消</button>
+        <button class="btn btn-danger" id="delete-btn" onclick="confirmDelete()">删除</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script>
+    let currentUser = null;
+    let resources = [];
+    let deleteId = null;
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    async function api(url, options = {}) {
+      const res = await fetch(url, {
+        ...options,
+        headers: { 'Content-Type': 'application/json', ...options.headers },
+        credentials: 'same-origin'
+      });
+      return res.json();
+    }
+
+    async function checkAuth() {
+      try {
+        const data = await api('/api/auth/me');
+        if (data.success) {
+          currentUser = data.user;
+          document.getElementById('user-email').textContent = data.user.email;
+          if (!data.user.isAdmin) {
+            showToast('无权限访问', 'error');
+            setTimeout(() => location.href = '/', 1000);
+            return;
+          }
+          await loadResources();
+        } else {
+          showToast('请先登录', 'error');
+          setTimeout(() => location.href = '/login.html', 1000);
+        }
+      } catch (e) {
+        showToast('请先登录', 'error');
+        setTimeout(() => location.href = '/login.html', 1000);
+      }
+    }
+
+    async function logout() {
+      await api('/api/auth/logout', { method: 'POST' });
+      location.href = '/';
+    }
+
+    async function loadResources() {
+      const data = await api('/api/resources');
+      if (data.success) {
+        resources = data.data;
+        renderTable();
+      }
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('resources-tbody');
+      if (resources.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:40px;">暂无资源，请添加</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = resources.map(r => `
+        <tr>
+          <td>${r.id}</td>
+          <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(r.title)}">${escapeHtml(r.title)}</td>
+          <td>${escapeHtml(r.category || '-')}</td>
+          <td>${r.download_count || 0}</td>
+          <td>${formatDate(r.created_at)}</td>
+          <td>
+            <div class="actions">
+              <button class="btn btn-sm btn-outline" onclick="openEditModal(${r.id})">编辑</button>
+              <button class="btn btn-sm btn-danger" onclick="openDeleteModal(${r.id})">删除</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function handleAdd(e) {
+      e.preventDefault();
+      const btn = document.getElementById('add-btn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> 添加中...';
+
+      const body = {
+        title: document.getElementById('add-title').value.trim(),
+        description: document.getElementById('add-description').value.trim(),
+        link: document.getElementById('add-link').value.trim(),
+        category: document.getElementById('add-category').value.trim() || '其他'
+      };
+
+      try {
+        const data = await api('/api/resources', {
+          method: 'POST',
+          body: JSON.stringify(body)
+        });
+
+        if (data.success) {
+          showToast('添加成功', 'success');
+          document.getElementById('add-form').reset();
+          await loadResources();
+        } else {
+          showToast(data.message || '添加失败', 'error');
+        }
+      } catch (e) {
+        showToast('网络错误', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg> 添加资源`;
+      }
+    }
+
+    function openEditModal(id) {
+      const r = resources.find(x => x.id === id);
+      if (!r) return;
+      document.getElementById('edit-id').value = r.id;
+      document.getElementById('edit-title').value = r.title;
+      document.getElementById('edit-description').value = r.description || '';
+      document.getElementById('edit-link').value = r.link;
+      document.getElementById('edit-category').value = r.category || '';
+      document.getElementById('edit-modal').classList.add('active');
+    }
+
+    function closeEditModal() {
+      document.getElementById('edit-modal').classList.remove('active');
+    }
+
+    async function handleEditSave(e) {
+      e.preventDefault();
+      const btn = document.getElementById('edit-btn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> 保存中...';
+
+      const id = document.getElementById('edit-id').value;
+      const body = {
+        title: document.getElementById('edit-title').value.trim(),
+        description: document.getElementById('edit-description').value.trim(),
+        link: document.getElementById('edit-link').value.trim(),
+        category: document.getElementById('edit-category').value.trim() || '其他'
+      };
+
+      try {
+        const data = await api(`/api/resources/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify(body)
+        });
+
+        if (data.success) {
+          showToast('保存成功', 'success');
+          closeEditModal();
+          await loadResources();
+        } else {
+          showToast(data.message || '保存失败', 'error');
+        }
+      } catch (e) {
+        showToast('网络错误', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '保存';
+      }
+    }
+
+    function openDeleteModal(id) {
+      const r = resources.find(x => x.id === id);
+      if (!r) return;
+      deleteId = id;
+      document.getElementById('delete-title').textContent = r.title;
+      document.getElementById('delete-modal').classList.add('active');
+    }
+
+    function closeDeleteModal() {
+      document.getElementById('delete-modal').classList.remove('active');
+      deleteId = null;
+    }
+
+    async function confirmDelete() {
+      if (!deleteId) return;
+      const btn = document.getElementById('delete-btn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> 删除中...';
+
+      try {
+        const data = await api(`/api/resources/${deleteId}`, { method: 'DELETE' });
+        if (data.success) {
+          showToast('删除成功', 'success');
+          closeDeleteModal();
+          await loadResources();
+        } else {
+          showToast(data.message || '删除失败', 'error');
+        }
+      } catch (e) {
+        showToast('网络错误', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '删除';
+      }
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function formatDate(dateStr) {
+      if (!dateStr) return '-';
+      const d = new Date(dateStr);
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    checkAuth();
+  </script>
+</body>
+</html>

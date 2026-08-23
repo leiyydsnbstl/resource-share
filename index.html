@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>资源分享站</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container">
+      <a href="/" class="logo">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        资源分享站
+      </a>
+      <div class="nav-links">
+        <a href="/" class="active">首页</a>
+        <a href="/login.html" id="nav-login">登录</a>
+        <a href="/register.html" id="nav-register">注册</a>
+        <a href="/admin.html" id="nav-admin" class="hidden">管理后台</a>
+        <div class="user-info hidden" id="user-info">
+          <span id="user-email"></span>
+          <button class="btn btn-sm btn-outline" onclick="logout()">退出</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <header class="page-header">
+    <div class="container">
+      <h1>精选资源分享</h1>
+      <p>注册账号即可永久跳过人机验证，快速下载</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="filter-bar" id="filter-bar">
+      <button class="filter-btn active" data-category="">全部</button>
+    </div>
+
+    <div class="resources-grid" id="resources-grid">
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M12 6v6l4 2"/>
+        </svg>
+        <p>正在加载资源...</p>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal-overlay" id="verify-modal">
+    <div class="modal">
+      <h3>人机验证</h3>
+      <p style="color:var(--text-muted);margin-bottom:16px;font-size:0.9rem;">
+        请完成下方验证以下载资源。注册账号可永久跳过此步骤。
+      </p>
+      <div class="turnstile-box">
+        <div id="turnstile-widget"></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeVerifyModal()">取消</button>
+        <button class="btn btn-primary" id="verify-btn" onclick="submitVerify()" disabled>
+          确认下载
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script>
+    // ===================== 替换这里：你的 Turnstile Site Key =====================
+    const TURNSTILE_SITE_KEY = '1x00000000000000000000AA'; // ← 改成你的真实 Site Key
+    // ==========================================================================
+
+    let currentUser = null;
+    let currentResourceId = null;
+    let turnstileToken = null;
+    let resources = [];
+    let categories = [];
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    async function api(url, options = {}) {
+      const res = await fetch(url, {
+        ...options,
+        headers: { 'Content-Type': 'application/json', ...options.headers },
+        credentials: 'same-origin'
+      });
+      return res.json();
+    }
+
+    async function checkAuth() {
+      try {
+        const data = await api('/api/auth/me');
+        if (data.success) {
+          currentUser = data.user;
+          document.getElementById('nav-login').classList.add('hidden');
+          document.getElementById('nav-register').classList.add('hidden');
+          document.getElementById('user-info').classList.remove('hidden');
+          document.getElementById('user-email').textContent = data.user.email;
+          if (data.user.isAdmin) {
+            document.getElementById('nav-admin').classList.remove('hidden');
+          }
+        }
+      } catch (e) {}
+    }
+
+    async function logout() {
+      await api('/api/auth/logout', { method: 'POST' });
+      currentUser = null;
+      location.reload();
+    }
+
+    async function loadCategories() {
+      const data = await api('/api/categories');
+      if (data.success) {
+        categories = data.data;
+        const bar = document.getElementById('filter-bar');
+        categories.forEach(cat => {
+          const btn = document.createElement('button');
+          btn.className = 'filter-btn';
+          btn.textContent = cat;
+          btn.dataset.category = cat;
+          btn.onclick = () => filterResources(cat);
+          bar.appendChild(btn);
+        });
+      }
+    }
+
+    async function loadResources(category = '') {
+      const grid = document.getElementById('resources-grid');
+      grid.innerHTML = `
+        <div class="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+          </svg>
+          <p>正在加载资源...</p>
+        </div>`;
+
+      const url = category ? `/api/resources?category=${encodeURIComponent(category)}` : '/api/resources';
+      const data = await api(url);
+
+      if (data.success) {
+        resources = data.data;
+        renderResources();
+      }
+    }
+
+    function renderResources() {
+      const grid = document.getElementById('resources-grid');
+      if (resources.length === 0) {
+        grid.innerHTML = `
+          <div class="empty-state" style="grid-column:1/-1;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="3" y="3" width="18" height="18" rx="2"/>
+              <line x1="9" y1="3" x2="9" y2="21"/>
+            </svg>
+            <p>暂无资源</p>
+          </div>`;
+        return;
+      }
+
+      grid.innerHTML = resources.map(r => `
+        <div class="resource-card">
+          <span class="category-tag">${escapeHtml(r.category || '其他')}</span>
+          <h3>${escapeHtml(r.title)}</h3>
+          <p class="desc">${escapeHtml(r.description || '暂无描述')}</p>
+          <div class="meta">
+            <span>下载 ${r.download_count || 0} 次</span>
+            <span>${formatDate(r.created_at)}</span>
+          </div>
+          <button class="btn btn-primary download-btn" onclick="handleDownload(${r.id})">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            ${currentUser ? '立即下载' : '验证后下载'}
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function filterResources(category) {
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.category === category);
+      });
+      loadResources(category);
+    }
+
+    function handleDownload(resourceId) {
+      currentResourceId = resourceId;
+      if (currentUser) {
+        doDownload(resourceId);
+      } else {
+        openVerifyModal();
+      }
+    }
+
+    async function doDownload(resourceId, token = null) {
+      const btn = document.querySelector(`button[onclick="handleDownload(${resourceId})"]`);
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span> 处理中...';
+      }
+
+      try {
+        const data = await api('/api/verify-download', {
+          method: 'POST',
+          body: JSON.stringify({ resourceId, turnstileToken: token })
+        });
+
+        if (data.success) {
+          showToast('验证通过，正在跳转...', 'success');
+          const resource = resources.find(r => r.id === resourceId);
+          if (resource) resource.download_count = (resource.download_count || 0) + 1;
+          renderResources();
+          setTimeout(() => { window.open(data.link, '_blank'); }, 500);
+        } else {
+          showToast(data.message || '下载失败', 'error');
+        }
+      } catch (e) {
+        showToast('网络错误', 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            ${currentUser ? '立即下载' : '验证后下载'}`;
+        }
+      }
+    }
+
+    function openVerifyModal() {
+      document.getElementById('verify-modal').classList.add('active');
+      turnstileToken = null;
+      document.getElementById('verify-btn').disabled = true;
+
+      const container = document.getElementById('turnstile-widget');
+      container.innerHTML = '';
+
+      turnstile.render('#turnstile-widget', {
+        sitekey: TURNSTILE_SITE_KEY,
+        callback: function(token) {
+          turnstileToken = token;
+          document.getElementById('verify-btn').disabled = false;
+        },
+        'expired-callback': function() {
+          turnstileToken = null;
+          document.getElementById('verify-btn').disabled = true;
+        }
+      });
+    }
+
+    function closeVerifyModal() {
+      document.getElementById('verify-modal').classList.remove('active');
+      currentResourceId = null;
+      turnstileToken = null;
+    }
+
+    async function submitVerify() {
+      if (!turnstileToken || !currentResourceId) return;
+      closeVerifyModal();
+      await doDownload(currentResourceId, turnstileToken);
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function formatDate(dateStr) {
+      if (!dateStr) return '';
+      const d = new Date(dateStr);
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    async function init() {
+      await checkAuth();
+      await loadCategories();
+      await loadResources();
+    }
+
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "name": "resource-share",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "npx wrangler pages dev . --d1 DB=<你的数据库ID>",
+    "deploy": "npx wrangler pages deploy ."
+  },
+  "devDependencies": {
+    "wrangler": "^3.0.0"
+  }
+}
