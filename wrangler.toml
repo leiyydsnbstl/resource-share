@@ -1,8 +1,0 @@
-name = "yiyi"
-compatibility_date = "2026-08-23"
-
-# D1 数据库绑定（本地开发用，生产环境在 Dashboard 绑定）
-[[d1_databases]]
-binding = "DB"
-database_name = "resource-share-db"
-database_id = "你的数据库ID-替换这里"
