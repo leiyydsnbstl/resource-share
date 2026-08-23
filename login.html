@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>登錄 - 資源分享站</title>
+  <link rel="stylesheet" href="/style.css?v=2">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container">
+      <a href="/" class="logo">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        資源分享站
+      </a>
+      <div class="nav-links">
+        <a href="/">首頁</a>
+        <a href="/login.html" class="active">登錄</a>
+        <a href="/register.html">註冊</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container" style="max-width:420px;margin-top:80px;">
+    <div class="resource-card" style="padding:40px;">
+      <h2 style="margin-bottom:8px;font-size:1.5rem;">歡迎回來</h2>
+      <p style="color:var(--text-dim);margin-bottom:28px;">登錄後即可永久跳過人機驗證</p>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label>郵箱</label>
+          <input type="email" id="email" required placeholder="your@email.com" autocomplete="email">
+        </div>
+        <div class="form-group">
+          <label>密碼</label>
+          <input type="password" id="password" required placeholder="輸入密碼" autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;margin-top:8px;" id="submit-btn">
+          <span id="btn-text">登錄</span>
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    function showToast(msg, isError) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = 'toast' + (isError ? ' error' : '');
+      requestAnimationFrame(() => t.classList.add('show'));
+      setTimeout(() => t.classList.remove('show'), 3000);
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('submit-btn');
+      const btnText = document.getElementById('btn-text');
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+
+      btn.disabled = true;
+      btnText.innerHTML = '<div class="spinner" style="width:18px;height:18px;border-width:2px;"></div>';
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+
+        const data = await res.json();
+        if (data.success) {
+          localStorage.setItem('token', data.token);
+          localStorage.setItem('userData', JSON.stringify({
+            email: data.email,
+            is_admin: data.is_admin
+          }));
+          showToast('登錄成功！');
+          setTimeout(() => location.href = '/', 800);
+        } else {
+          showToast(data.error || '登錄失敗', true);
+        }
+      } catch (e) {
+        showToast('網絡錯誤', true);
+      } finally {
+        btn.disabled = false;
+        btnText.textContent = '登錄';
+      }
+    });
+  </script>
+</body>
+</html>
