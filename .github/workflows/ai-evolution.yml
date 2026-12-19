@@ -1,0 +1,50 @@
+name: AI Website Evolution
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: ai-website-evolution
+  cancel-in-progress: false
+
+jobs:
+  evolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Ask AI for a guarded CSS improvement
+        id: agent
+        env:
+          TOKENROUTER_API_KEY: ${{ secrets.TOKENROUTER_API_KEY }}
+          GITHUB_OUTPUT: ${{ github.output }}
+        run: python agent.py
+
+      - name: Open a draft pull request
+        if: steps.agent.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.agent.outputs.branch }}
+        run: |
+          gh pr create \
+            --draft \
+            --base main \
+            --head "$BRANCH" \
+            --title "AI website evolution: CSS improvement" \
+            --body "Automated, CSS-only proposal from the scheduled AI agent. Please review the diff and preview the site before merging. This workflow does not merge or deploy changes automatically."
