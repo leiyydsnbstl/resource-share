@@ -9,8 +9,8 @@ import sys
 import urllib.request
 from pathlib import Path
 
-API_URL = "https://api.tokenrouter.com/v1/chat/completions"
-MODEL = "deepseek/deepseek-v4.1-flash-1214-free"
+API_URL = "https://openrouter.ai/api/v1/chat/completions"
+MODEL = "z-ai/glm-5.3:free"
 TARGET = Path("style.css")
 MAX_CHARS = 120_000
 
@@ -58,9 +58,20 @@ Do not invent new site functionality. Keep the result under 120000 characters.
         },
         method="POST",
     )
-    with urllib.request.urlopen(request, timeout=90) as response:
-        payload = json.loads(response.read().decode("utf-8"))
-    return payload["choices"][0]["message"]["content"]
+    try:
+        with urllib.request.urlopen(request, timeout=90) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        # Keep diagnostics useful without ever printing request headers or the API key.
+        detail = exc.read().decode("utf-8", errors="replace")[:1200]
+        raise RuntimeError(f"OpenRouter HTTP {exc.code}: {detail}") from None
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"OpenRouter connection error: {exc.reason}") from None
+
+    try:
+        return payload["choices"][0]["message"]["content"]
+    except (KeyError, IndexError, TypeError):
+        raise RuntimeError("OpenRouter returned an unexpected response format") from None
 
 
 def main():
