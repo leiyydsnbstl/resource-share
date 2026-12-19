@@ -33,6 +33,7 @@ jobs:
         id: agent
         env:
           TOKENROUTER_API_KEY: ${{ secrets.TOKENROUTER_API_KEY }}
+          OPENROUTER_MODEL: prime-intellect/intellect-4:free
         run: python agent.py
 
       - name: Open a draft pull request
