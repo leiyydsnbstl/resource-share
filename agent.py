@@ -10,7 +10,7 @@ import urllib.request
 from pathlib import Path
 
 API_URL = "https://openrouter.ai/api/v1/chat/completions"
-MODEL = "z-ai/glm-5.3:free"
+MODEL = os.environ.get("OPENROUTER_MODEL", "").strip() or "prime-intellect/intellect-4:free"
 TARGET = Path("style.css")
 MAX_CHARS = 120_000
 
