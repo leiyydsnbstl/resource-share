@@ -113,7 +113,7 @@ def main():
     branch = f"ai-evolution/css-{stamp}"
     subprocess.run(["git", "checkout", "-b", branch], check=True)
     subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
-    subprocess.run(["git", "config", "user.email", "41898282+users.noreply.github.com"], check=True)
+    subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=True)
     subprocess.run(["git", "add", "style.css"], check=True)
     subprocess.run(["git", "commit", "-m", "chore: AI-proposed CSS improvement"], check=True)
     subprocess.run(["git", "push", "origin", branch], check=True)
