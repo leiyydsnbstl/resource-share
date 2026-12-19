@@ -10,7 +10,7 @@ import urllib.request
 from pathlib import Path
 
 API_URL = "https://openrouter.ai/api/v1/chat/completions"
-MODEL = "z-ai/glm-5.3:free"
+MODEL = os.environ.get("OPENROUTER_MODEL", "").strip() or "prime-intellect/intellect-4:free"
 TARGET = Path("style.css")
 MAX_CHARS = 120_000
 
@@ -113,7 +113,7 @@ def main():
     branch = f"ai-evolution/css-{stamp}"
     subprocess.run(["git", "checkout", "-b", branch], check=True)
     subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
-    subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=True)
+    subprocess.run(["git", "config", "user.email", "41898282+users.noreply.github.com"], check=True)
     subprocess.run(["git", "add", "style.css"], check=True)
     subprocess.run(["git", "commit", "-m", "chore: AI-proposed CSS improvement"], check=True)
     subprocess.run(["git", "push", "origin", branch], check=True)
