@@ -29,7 +29,7 @@
     <h2 style="margin-bottom:24px;">資源管理</h2>
 
     <div class="admin-panel">
-      <h3>添加資源</h3>
+      <h3 id="form-heading">添加資源</h3>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
         <div class="form-group" style="grid-column:1/-1;">
           <label>標題</label>
@@ -44,9 +44,12 @@
           <input type="url" id="link" placeholder="https://...">
         </div>
       </div>
-      <button class="btn btn-primary" onclick="addResource()" id="add-btn" style="margin-top:8px;">
-        <span id="add-text">添加資源</span>
-      </button>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;">
+        <button class="btn btn-primary" onclick="addResource()" id="add-btn">
+          <span id="add-text">添加資源</span>
+        </button>
+        <button class="btn btn-outline hidden" onclick="cancelEdit()" id="cancel-edit-btn" type="button">取消編輯</button>
+      </div>
     </div>
 
     <h3 style="margin:32px 0 16px;">現有資源</h3>
@@ -78,7 +81,10 @@
 
     async function loadResources() {
       try {
-        const res = await fetch('/api/resources');
+        const res = await fetch('/api/admin/resources', {
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        if (!res.ok) throw new Error('管理資源加載失敗');
         const data = await res.json();
         const container = document.getElementById('resource-list');
 
@@ -101,16 +107,50 @@
           description.textContent = resource.description || '無描述';
           details.append(title, description);
 
+          const actions = document.createElement('div');
+          actions.style.cssText = 'display:flex;gap:8px;flex-shrink:0;';
+
+          const edit = document.createElement('button');
+          edit.className = 'btn btn-outline btn-sm';
+          edit.textContent = '編輯';
+          edit.addEventListener('click', () => startEdit(resource));
+
           const remove = document.createElement('button');
           remove.className = 'btn btn-danger';
           remove.textContent = '刪除';
           remove.addEventListener('click', () => deleteResource(resource.id));
-          item.append(details, remove);
+
+          actions.append(edit, remove);
+          item.append(details, actions);
           container.append(item);
         }
       } catch (e) {
         showToast('加載失敗', true);
       }
+    }
+
+    let editingResourceId = null;
+
+    function startEdit(resource) {
+      editingResourceId = resource.id;
+      document.getElementById('title').value = resource.title || '';
+      document.getElementById('description').value = resource.description || '';
+      document.getElementById('link').value = resource.link || '';
+      document.getElementById('form-heading').textContent = '編輯資源';
+      document.getElementById('add-text').textContent = '保存修改';
+      document.getElementById('cancel-edit-btn').classList.remove('hidden');
+      document.getElementById('title').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('title').focus();
+    }
+
+    function cancelEdit() {
+      editingResourceId = null;
+      document.getElementById('title').value = '';
+      document.getElementById('description').value = '';
+      document.getElementById('link').value = '';
+      document.getElementById('form-heading').textContent = '添加資源';
+      document.getElementById('add-text').textContent = '添加資源';
+      document.getElementById('cancel-edit-btn').classList.add('hidden');
     }
 
     async function addResource() {
@@ -129,8 +169,12 @@
       btnText.innerHTML = '<div class="spinner" style="width:18px;height:18px;border-width:2px;"></div>';
 
       try {
-        const res = await fetch('/api/admin/resources', {
-          method: 'POST',
+        const isEditing = editingResourceId !== null;
+        const endpoint = isEditing
+          ? '/api/admin/resources?id=' + encodeURIComponent(editingResourceId)
+          : '/api/admin/resources';
+        const res = await fetch(endpoint, {
+          method: isEditing ? 'PUT' : 'POST',
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + token
@@ -140,10 +184,8 @@
 
         const data = await res.json();
         if (data.success) {
-          showToast('添加成功');
-          document.getElementById('title').value = '';
-          document.getElementById('description').value = '';
-          document.getElementById('link').value = '';
+          showToast(isEditing ? '修改已保存' : '添加成功');
+          cancelEdit();
           loadResources();
         } else {
           showToast(data.error || '失敗', true);
@@ -152,7 +194,7 @@
         showToast('網絡錯誤', true);
       } finally {
         btn.disabled = false;
-        btnText.textContent = '添加資源';
+        btnText.textContent = editingResourceId !== null ? '保存修改' : '添加資源';
       }
     }
 
