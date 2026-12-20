@@ -7,7 +7,7 @@ export async function onRequestGet({ request, env }) {
     ).all();
 
     const authorization = request.headers.get("Authorization") || "";
-    const match = authorization.match(/^Bearer ([^\\s]+)$/);
+    const match = authorization.match(/^Bearer ([^\s]+)$/);
     let authenticated = false;
 
     if (match && env.AUTH_TOKEN_SECRET) {
