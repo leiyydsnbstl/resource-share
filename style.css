@@ -38,6 +38,9 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;bac
 .search-wrap input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:.95rem}
 .search-wrap input::placeholder{color:var(--muted)}
 .search-wrap kbd{flex:none;padding:3px 7px;border:1px solid var(--line);border-radius:6px;color:var(--muted);font-size:.7rem}
+.clear-search{flex:none;display:grid;place-items:center;width:28px;height:28px;border:1px solid transparent;border-radius:8px;background:var(--surface-2);color:var(--muted);font-size:.72rem;cursor:pointer;transition:.2s}
+.clear-search:hover{color:var(--text);border-color:var(--line)}
+.clear-search[hidden]{display:none!important}
 .toolbar-actions{display:flex;align-items:center;gap:9px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 16px;border:0;border-radius:11px;font:inherit;font-size:.88rem;font-weight:700;text-decoration:none;cursor:pointer;transition:transform .18s,background .18s,border-color .18s}
 .btn:hover{transform:translateY(-1px)}
