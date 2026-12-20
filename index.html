@@ -101,7 +101,9 @@
 
     async function loadResources() {
       try {
-        const res = await fetch('/api/resources');
+        const res = await fetch('/api/resources', {
+          headers: token ? { 'Authorization': 'Bearer ' + token } : {}
+        });
         const data = await res.json();
         const container = document.getElementById('resource-list');
 
