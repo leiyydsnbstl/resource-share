@@ -174,7 +174,16 @@
         wrap.innerHTML = '';
         wrap.classList.add('hidden');
       }
-      if (actionDiv) actionDiv.classList.remove('hidden');
+      if (actionDiv) {
+        actionDiv.classList.remove('hidden');
+        if (message) {
+          const isTimeout = message.includes('超時');
+          actionDiv.innerHTML = `
+            <button class="btn btn-primary" onclick="startVerify(${id})">重新驗證</button>
+            ${isTimeout ? '<p style="margin-top:10px;color:#b45309;font-size:0.9rem;">此內嵌瀏覽器未能完成 Cloudflare 安全驗證。請使用右上角選單選擇「在瀏覽器中開啟」，再用 Chrome 獲取鏈接。</p>' : ''}
+          `;
+        }
+      }
       if (message) showToast(message, true);
     }
 
