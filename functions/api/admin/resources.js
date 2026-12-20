@@ -71,7 +71,7 @@ export async function onRequestPut({ request, env }) {
     }
 
     const id = new URL(request.url).searchParams.get("id");
-    if (!/^\\d+$/.test(id || "")) {
+    if (!/^\d+$/.test(id || "")) {
       return Response.json({ error: "資源 ID 無效" }, { status: 400 });
     }
 
