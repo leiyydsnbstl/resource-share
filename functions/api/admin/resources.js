@@ -26,6 +26,21 @@ function validResourceInput(body) {
   }
 }
 
+export async function onRequestGet({ request, env }) {
+  try {
+    const user = await getAdminUser(request, env);
+    if (!user || Number(user.is_admin) !== 1) {
+      return Response.json({ error: "無權限" }, { status: 403 });
+    }
+    const { results } = await env.DB.prepare(
+      "SELECT id, title, description, link, created_at FROM resources ORDER BY id DESC"
+    ).all();
+    return Response.json({ resources: results || [] });
+  } catch {
+    return Response.json({ error: "資源加載失敗" }, { status: 500 });
+  }
+}
+
 export async function onRequestPost({ request, env }) {
   try {
     const user = await getAdminUser(request, env);
@@ -42,6 +57,41 @@ export async function onRequestPost({ request, env }) {
       "INSERT INTO resources (title, description, link) VALUES (?, ?, ?)"
     ).bind(body.title.trim(), (typeof body.description === "string" ? body.description.trim() : ""), body.link.trim()).run();
 
+    return Response.json({ success: true });
+  } catch {
+    return Response.json({ error: "資源操作失敗" }, { status: 500 });
+  }
+}
+
+export async function onRequestPut({ request, env }) {
+  try {
+    const user = await getAdminUser(request, env);
+    if (!user || Number(user.is_admin) !== 1) {
+      return Response.json({ error: "無權限" }, { status: 403 });
+    }
+
+    const id = new URL(request.url).searchParams.get("id");
+    if (!/^\\d+$/.test(id || "")) {
+      return Response.json({ error: "資源 ID 無效" }, { status: 400 });
+    }
+
+    const body = await request.json();
+    if (!validResourceInput(body)) {
+      return Response.json({ error: "請檢查標題、描述和 HTTP(S) 鏈接" }, { status: 400 });
+    }
+
+    const result = await env.DB.prepare(
+      "UPDATE resources SET title = ?, description = ?, link = ? WHERE id = ?"
+    ).bind(
+      body.title.trim(),
+      typeof body.description === "string" ? body.description.trim() : "",
+      body.link.trim(),
+      Number(id)
+    ).run();
+
+    if (!result.meta || result.meta.changes === 0) {
+      return Response.json({ error: "找不到資源" }, { status: 404 });
+    }
     return Response.json({ success: true });
   } catch {
     return Response.json({ error: "資源操作失敗" }, { status: 500 });
