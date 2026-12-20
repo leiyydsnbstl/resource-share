@@ -1,45 +1,54 @@
-async function hashPassword(password) {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(password);
-  const hash = await crypto.subtle.digest('SHA-256', data);
-  return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
-}
+import { createAuthToken, hashPassword, verifyPassword } from "../../_shared/auth.js";
 
-export async function onRequestPost(context) {
-  const { request, env } = context;
+export async function onRequestPost({ request, env }) {
+  if (!env.AUTH_TOKEN_SECRET || env.AUTH_TOKEN_SECRET.length < 32) {
+    return Response.json({ error: "登入服務尚未完成安全配置" }, { status: 503 });
+  }
 
   try {
     const body = await request.json();
-    const { email, password } = body;
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const password = typeof body.password === "string" ? body.password : "";
+    if (!email || !password || email.length > 254 || password.length > 1024) {
+      return Response.json({ error: "郵箱或密碼無效" }, { status: 400 });
+    }
 
     const user = await env.DB.prepare(
-      'SELECT * FROM users WHERE email = ?'
+      "SELECT id, email, password_hash, is_admin FROM users WHERE lower(email) = ?"
     ).bind(email).first();
 
+    console.info("[auth/login] user lookup", { found: Boolean(user) });
     if (!user) {
-      return Response.json({ error: '用戶不存在' }, { status: 404 });
+      return Response.json({ error: "郵箱或密碼錯誤" }, { status: 401 });
     }
 
-    const hash = await hashPassword(password);
-    if (hash !== user.password_hash) {
-      return Response.json({ error: '密碼錯誤' }, { status: 401 });
-    }
-
-    const tokenData = { 
-      id: user.id, 
-      email: user.email, 
-      is_admin: user.is_admin, 
-      exp: Date.now() + 30*24*60*60*1000 
-    };
-    const token = btoa(JSON.stringify(tokenData));
-
-    return Response.json({ 
-      success: true, 
-      token, 
-      email: user.email, 
-      is_admin: user.is_admin 
+    const verification = await verifyPassword(password, user.password_hash);
+    console.info("[auth/login] password verification", {
+      valid: verification.valid,
+      needsUpgrade: verification.needsUpgrade
     });
-  } catch (e) {
-    return Response.json({ error: e.message }, { status: 500 });
+    if (!verification.valid) {
+      return Response.json({ error: "郵箱或密碼錯誤" }, { status: 401 });
+    }
+
+    if (verification.needsUpgrade) {
+      const upgradedHash = await hashPassword(password);
+      await env.DB.prepare("UPDATE users SET password_hash = ? WHERE id = ?")
+        .bind(upgradedHash, user.id).run();
+    }
+
+    const token = await createAuthToken(user, env.AUTH_TOKEN_SECRET);
+    return Response.json({
+      success: true,
+      token,
+      email: user.email,
+      is_admin: user.is_admin === 1
+    });
+  } catch (error) {
+    console.error("[auth/login] failed", {
+      name: typeof error?.name === "string" ? error.name : "UnknownError",
+      message: typeof error?.message === "string" ? error.message.slice(0, 300) : "No error message available"
+    });
+    return Response.json({ error: "登入服務暫時無法使用" }, { status: 500 });
   }
 }

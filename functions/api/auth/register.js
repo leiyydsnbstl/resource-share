@@ -1,35 +1,42 @@
-const ADMIN_EMAIL = 'jiangjuting@gmail.com';
+import { hashPassword } from "../../_shared/auth.js";
 
-async function hashPassword(password) {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(password);
-  const hash = await crypto.subtle.digest('SHA-256', data);
-  return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
-}
-
-export async function onRequestPost(context) {
-  const { request, env } = context;
-
+export async function onRequestPost({ request, env }) {
   try {
     const body = await request.json();
-    const { email, password } = body;
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const password = typeof body.password === "string" ? body.password : "";
 
-    if (!email || !password || password.length < 6) {
-      return Response.json({ error: '郵箱或密碼無效（密碼至少6位）' }, { status: 400 });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
+        password.length < 12 || password.length > 1024) {
+      return Response.json({ error: "請提供有效郵箱，密碼至少12位" }, { status: 400 });
     }
 
     const passwordHash = await hashPassword(password);
-    const isAdmin = email === ADMIN_EMAIL ? 1 : 0;
-
     await env.DB.prepare(
-      'INSERT INTO users (email, password_hash, is_admin) VALUES (?, ?, ?)'
-    ).bind(email, passwordHash, isAdmin).run();
+      "INSERT INTO users (email, password_hash, is_admin) VALUES (?, ?, 0)"
+    ).bind(email, passwordHash).run();
 
-    return Response.json({ success: true, message: '註冊成功' });
-  } catch (e) {
-    if (e.message && e.message.includes('UNIQUE')) {
-      return Response.json({ error: '郵箱已存在' }, { status: 409 });
+    return Response.json({ success: true, message: "註冊成功" });
+  } catch (error) {
+    if (error?.message?.includes("UNIQUE")) {
+      return Response.json({ error: "郵箱已存在" }, { status: 409 });
     }
-    return Response.json({ error: e.message }, { status: 500 });
+
+    // Diagnostic logging only: never log request data, credentials, hashes, or environment values.
+    const errorName = typeof error?.name === "string" ? error.name : "UnknownError";
+    const errorMessage = typeof error?.message === "string"
+      ? error.message.slice(0, 300)
+      : "No error message available";
+    const errorStack = typeof error?.stack === "string"
+      ? error.stack.split("\n").slice(0, 5).join(" | ")
+      : undefined;
+
+    console.error("[auth/register] failed", {
+      name: errorName,
+      message: errorMessage,
+      stack: errorStack
+    });
+
+    return Response.json({ error: "註冊服務暫時無法使用" }, { status: 500 });
   }
 }

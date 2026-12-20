@@ -49,7 +49,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const SITE_KEY = '0x4AAAAAAEZG0-dw40Uj3PCI';
+    const SITE_KEY = '0x4AAAAAAEZGO-dw40Uj3PCI';
     let turnstileReady = false;
 
     function onTurnstileLoad() {
@@ -90,9 +90,20 @@
       return div.innerHTML;
     }
 
+    function safeResourceUrl(value) {
+      try {
+        const url = new URL(value);
+        return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : '#';
+      } catch {
+        return '#';
+      }
+    }
+
     async function loadResources() {
       try {
-        const res = await fetch('/api/resources');
+        const res = await fetch('/api/resources', {
+          headers: token ? { 'Authorization': 'Bearer ' + token } : {}
+        });
         const data = await res.json();
         const container = document.getElementById('resource-list');
 
@@ -102,12 +113,12 @@
         }
 
         container.innerHTML = data.resources.map(r => {
-          if (token) {
+          if (r.link) {
             return `
               <div class="resource-card">
                 <h3>${escapeHtml(r.title)}</h3>
                 <p>${escapeHtml(r.description)}</p>
-                <a href="${escapeHtml(r.link)}" target="_blank" class="btn btn-success">
+                <a href="${escapeHtml(safeResourceUrl(r.link))}" target="_blank" class="btn btn-success">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                   前往下載
                 </a>
@@ -126,7 +137,7 @@
                 </div>
                 <div id="turnstile-wrap-${r.id}" class="turnstile-wrap hidden"></div>
                 <div id="link-wrap-${r.id}" class="hidden" style="margin-top:12px;">
-                  <a href="${escapeHtml(r.link)}" target="_blank" class="btn btn-success">
+                  <a href="#" id="download-link-${r.id}" target="_blank" rel="noopener noreferrer" class="btn btn-success">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                     前往下載
                   </a>
@@ -140,6 +151,42 @@
       }
     }
 
+    const verifyTimers = new Map();
+    const turnstileWidgets = new Map();
+
+    function clearVerifyTimer(id) {
+      const timer = verifyTimers.get(id);
+      if (timer) clearTimeout(timer);
+      verifyTimers.delete(id);
+    }
+
+    function resetVerifyUI(id, message) {
+      clearVerifyTimer(id);
+      const widgetId = turnstileWidgets.get(id);
+      if (widgetId && typeof turnstile !== 'undefined') {
+        try { turnstile.remove(widgetId); } catch (e) {}
+      }
+      turnstileWidgets.delete(id);
+
+      const wrap = document.getElementById('turnstile-wrap-' + id);
+      const actionDiv = document.getElementById('action-' + id);
+      if (wrap) {
+        wrap.innerHTML = '';
+        wrap.classList.add('hidden');
+      }
+      if (actionDiv) {
+        actionDiv.classList.remove('hidden');
+        if (message) {
+          const isTimeout = message.includes('超時');
+          actionDiv.innerHTML = `
+            <button class="btn btn-primary" onclick="startVerify(${id})">重新驗證</button>
+            ${isTimeout ? '<p style="margin-top:10px;color:#b45309;font-size:0.9rem;">此內嵌瀏覽器未能完成 Cloudflare 安全驗證。請使用右上角選單選擇「在瀏覽器中開啟」，再用 Chrome 獲取鏈接。</p>' : ''}
+          `;
+        }
+      }
+      if (message) showToast(message, true);
+    }
+
     function startVerify(id) {
       if (!turnstileReady || typeof turnstile === 'undefined') {
         showToast('驗證組件加載中，請稍候', true);
@@ -148,32 +195,40 @@
 
       const actionDiv = document.getElementById('action-' + id);
       const wrap = document.getElementById('turnstile-wrap-' + id);
+      clearVerifyTimer(id);
+
+      const oldWidgetId = turnstileWidgets.get(id);
+      if (oldWidgetId) {
+        try { turnstile.remove(oldWidgetId); } catch (e) {}
+        turnstileWidgets.delete(id);
+      }
 
       actionDiv.classList.add('hidden');
       wrap.classList.remove('hidden');
       wrap.innerHTML = '';
 
       try {
-        turnstile.render(wrap, {
+        const widgetId = turnstile.render(wrap, {
           sitekey: SITE_KEY,
           theme: 'dark',
           size: 'normal',
-          callback: (tk) => handleVerify(id, tk),
-          'error-callback': () => {
-            showToast('驗證加載失敗，請重試', true);
-            wrap.classList.add('hidden');
-            actionDiv.classList.remove('hidden');
+          callback: (tk) => {
+            clearVerifyTimer(id);
+            handleVerify(id, tk);
           },
-          'expired-callback': () => {
-            showToast('驗證已過期，請重新獲取', true);
-            wrap.classList.add('hidden');
-            actionDiv.classList.remove('hidden');
-          }
+          'error-callback': () => resetVerifyUI(id, '驗證加載失敗，請重試'),
+          'expired-callback': () => resetVerifyUI(id, '驗證已過期，請重新獲取'),
+          'timeout-callback': () => resetVerifyUI(id, '驗證等待超時，請重試')
         });
+        turnstileWidgets.set(id, widgetId);
+
+        // Some embedded browsers leave the challenge in "Verifying" without
+        // firing a callback. Recover the UI instead of trapping the visitor.
+        verifyTimers.set(id, setTimeout(() => {
+          resetVerifyUI(id, '驗證等待超時，請改用 Chrome 或其他瀏覽器重試');
+        }, 60000));
       } catch (e) {
-        showToast('驗證初始化失敗', true);
-        wrap.classList.add('hidden');
-        actionDiv.classList.remove('hidden');
+        resetVerifyUI(id, '驗證初始化失敗，請重試');
       }
     }
 
@@ -185,23 +240,22 @@
         const res = await fetch('/api/verify-turnstile', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ token: turnstileToken })
+          body: JSON.stringify({ token: turnstileToken, resourceId: id })
         });
 
         const data = await res.json();
-        if (data.success) {
+        if (data.success && data.link) {
+          const safeLink = safeResourceUrl(data.link);
+          if (safeLink === '#') throw new Error('Invalid resource URL');
+          document.getElementById('download-link-' + id).href = safeLink;
           wrap.classList.add('hidden');
           document.getElementById('link-wrap-' + id).classList.remove('hidden');
           showToast('驗證成功！');
         } else {
-          showToast(data.error || '驗證失敗', true);
-          wrap.classList.add('hidden');
-          document.getElementById('action-' + id).classList.remove('hidden');
+          resetVerifyUI(id, data.error || '驗證失敗，請重試');
         }
       } catch (e) {
-        showToast('網絡錯誤，請重試', true);
-        wrap.classList.add('hidden');
-        document.getElementById('action-' + id).classList.remove('hidden');
+        resetVerifyUI(id, '網絡錯誤，請重試');
       }
     }
 

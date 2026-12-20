@@ -37,7 +37,7 @@
         </div>
         <div class="form-group">
           <label>密碼</label>
-          <input type="password" id="password" required placeholder="至少6位字符" autocomplete="new-password">
+          <input type="password" id="password" required placeholder="至少12位字符" autocomplete="new-password">
         </div>
         <button type="submit" class="btn btn-primary" style="width:100%;margin-top:8px;" id="submit-btn">
           <span id="btn-text">註冊</span>
@@ -64,8 +64,8 @@
       const email = document.getElementById('email').value;
       const password = document.getElementById('password').value;
 
-      if (password.length < 6) {
-        showToast('密碼至少6位', true);
+      if (password.length < 12) {
+        showToast('密碼至少12位', true);
         return;
       }
 
