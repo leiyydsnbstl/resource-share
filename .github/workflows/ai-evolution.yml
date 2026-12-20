@@ -16,35 +16,58 @@ concurrency:
 jobs:
   evolve:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
         with:
           ref: main
-          fetch-depth: 1
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Ask AI for a guarded CSS improvement
+      - name: Select the latest open AI iteration as the next parent
+        id: parent
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          BASE_REF="$(gh pr list --state open --limit 100 --json headRefName,createdAt --jq '[.[] | select(.headRefName | startswith("ai-evolution/iteration-"))] | sort_by(.createdAt) | last | .headRefName // "main"')"
+          echo "base_ref=$BASE_REF" >> "$GITHUB_OUTPUT"
+          echo "Next iteration will be based on: $BASE_REF"
+          git fetch origin "$BASE_REF"
+          git checkout --detach "origin/$BASE_REF"
+
+      - name: Ask AI for a guarded multi-file frontend improvement
         id: agent
         env:
           TOKENROUTER_API_KEY: ${{ secrets.TOKENROUTER_API_KEY }}
           OPENROUTER_MODEL: prime-intellect/intellect-4:free
+          OPENROUTER_BASE_URL: https://openrouter.ai/api/v1
+          PREVIOUS_ITERATION_CONTEXT: ${{ steps.parent.outputs.base_ref }}
         run: python agent.py
 
-      - name: Open a draft pull request
+      - name: Open a stacked draft pull request
         if: steps.agent.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ steps.agent.outputs.branch }}
+          BASE_REF: ${{ steps.parent.outputs.base_ref }}
+          SUMMARY: ${{ steps.agent.outputs.summary }}
         run: |
           gh pr create \
             --draft \
-            --base main \
+            --base "$BASE_REF" \
             --head "$BRANCH" \
-            --title "AI website evolution: CSS improvement" \
-            --body "Automated, CSS-only proposal from the scheduled AI agent. Please review the diff and preview the site before merging. This workflow does not merge or deploy changes automatically."
+            --title "AI website evolution: frontend iteration" \
+            --body "## AI iteration proposal
+
+          $SUMMARY
+
+          This iteration is based on $BASE_REF, preserving the previous AI iteration's work. Each scheduled run creates a new child branch and stacked draft PR.
+
+          **Scope:** style.css, index.html, login.html, and register.html only. Backend authentication, authorization, Turnstile verification, API functions, and database migrations remain excluded.
+
+          **Validation:** git diff --check and Node.js syntax checks for inline JavaScript. Review the PR chain and preview before merging. No automatic merge or production deployment is performed."
