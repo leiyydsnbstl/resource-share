@@ -14,7 +14,7 @@ export async function onRequestPost({ request, env }) {
     }
 
     const user = await env.DB.prepare(
-      "SELECT id, email, password_hash, is_admin FROM users WHERE email = ?"
+      "SELECT id, email, password_hash, is_admin FROM users WHERE lower(email) = ?"
     ).bind(email).first();
 
     if (!user) {
