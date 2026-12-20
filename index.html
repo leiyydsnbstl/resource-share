@@ -151,6 +151,33 @@
       }
     }
 
+    const verifyTimers = new Map();
+    const turnstileWidgets = new Map();
+
+    function clearVerifyTimer(id) {
+      const timer = verifyTimers.get(id);
+      if (timer) clearTimeout(timer);
+      verifyTimers.delete(id);
+    }
+
+    function resetVerifyUI(id, message) {
+      clearVerifyTimer(id);
+      const widgetId = turnstileWidgets.get(id);
+      if (widgetId && typeof turnstile !== 'undefined') {
+        try { turnstile.remove(widgetId); } catch (e) {}
+      }
+      turnstileWidgets.delete(id);
+
+      const wrap = document.getElementById('turnstile-wrap-' + id);
+      const actionDiv = document.getElementById('action-' + id);
+      if (wrap) {
+        wrap.innerHTML = '';
+        wrap.classList.add('hidden');
+      }
+      if (actionDiv) actionDiv.classList.remove('hidden');
+      if (message) showToast(message, true);
+    }
+
     function startVerify(id) {
       if (!turnstileReady || typeof turnstile === 'undefined') {
         showToast('驗證組件加載中，請稍候', true);
@@ -159,32 +186,40 @@
 
       const actionDiv = document.getElementById('action-' + id);
       const wrap = document.getElementById('turnstile-wrap-' + id);
+      clearVerifyTimer(id);
+
+      const oldWidgetId = turnstileWidgets.get(id);
+      if (oldWidgetId) {
+        try { turnstile.remove(oldWidgetId); } catch (e) {}
+        turnstileWidgets.delete(id);
+      }
 
       actionDiv.classList.add('hidden');
       wrap.classList.remove('hidden');
       wrap.innerHTML = '';
 
       try {
-        turnstile.render(wrap, {
+        const widgetId = turnstile.render(wrap, {
           sitekey: SITE_KEY,
           theme: 'dark',
           size: 'normal',
-          callback: (tk) => handleVerify(id, tk),
-          'error-callback': () => {
-            showToast('驗證加載失敗，請重試', true);
-            wrap.classList.add('hidden');
-            actionDiv.classList.remove('hidden');
+          callback: (tk) => {
+            clearVerifyTimer(id);
+            handleVerify(id, tk);
           },
-          'expired-callback': () => {
-            showToast('驗證已過期，請重新獲取', true);
-            wrap.classList.add('hidden');
-            actionDiv.classList.remove('hidden');
-          }
+          'error-callback': () => resetVerifyUI(id, '驗證加載失敗，請重試'),
+          'expired-callback': () => resetVerifyUI(id, '驗證已過期，請重新獲取'),
+          'timeout-callback': () => resetVerifyUI(id, '驗證等待超時，請重試')
         });
+        turnstileWidgets.set(id, widgetId);
+
+        // Some embedded browsers leave the challenge in "Verifying" without
+        // firing a callback. Recover the UI instead of trapping the visitor.
+        verifyTimers.set(id, setTimeout(() => {
+          resetVerifyUI(id, '驗證等待超時，請改用 Chrome 或其他瀏覽器重試');
+        }, 60000));
       } catch (e) {
-        showToast('驗證初始化失敗', true);
-        wrap.classList.add('hidden');
-        actionDiv.classList.remove('hidden');
+        resetVerifyUI(id, '驗證初始化失敗，請重試');
       }
     }
 
@@ -208,14 +243,10 @@
           document.getElementById('link-wrap-' + id).classList.remove('hidden');
           showToast('驗證成功！');
         } else {
-          showToast(data.error || '驗證失敗', true);
-          wrap.classList.add('hidden');
-          document.getElementById('action-' + id).classList.remove('hidden');
+          resetVerifyUI(id, data.error || '驗證失敗，請重試');
         }
       } catch (e) {
-        showToast('網絡錯誤，請重試', true);
-        wrap.classList.add('hidden');
-        document.getElementById('action-' + id).classList.remove('hidden');
+        resetVerifyUI(id, '網絡錯誤，請重試');
       }
     }
 
