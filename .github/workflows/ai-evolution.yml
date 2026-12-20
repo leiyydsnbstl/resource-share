@@ -2,7 +2,7 @@ name: AI Website Evolution
 
 on:
   schedule:
-    - cron: "0 */6 * * *"
+    - cron: "0 */4 * * *"
   workflow_dispatch:
 
 permissions:
@@ -44,6 +44,14 @@ jobs:
             echo "$CONTEXT"
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
+
+      - name: Record trigger type
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            echo "Trigger: scheduled run (counts toward the six daily scheduled runs)." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Trigger: manual run (test only; does not count toward scheduled runs)." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Ask AI for a guarded multi-file frontend improvement
         id: agent
