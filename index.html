@@ -41,7 +41,7 @@
 
   <main class="container main-content">
     <section class="toolbar" aria-label="資源工具列">
-      <div class="search-wrap"><span class="search-icon">⌕</span><input id="search-input" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="搜尋資源名稱或描述…" autocomplete="off"><kbd>⌘ K</kbd></div>
+      <div class="search-wrap"><span class="search-icon">⌕</span><input id="search-input" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="搜尋資源名稱或描述…" autocomplete="off"><button id="clear-search" class="clear-search" type="button" aria-label="清除搜尋" title="清除搜尋" hidden>✕</button><kbd>⌘ K</kbd></div>
       <div class="toolbar-actions">
         <select id="sort-select" class="control-select" aria-label="排序"><option value="newest" data-i18n="sortNewest">最新加入</option><option value="title" data-i18n="sortTitle">名稱排序</option></select>
         <button id="favorites-filter" class="btn btn-outline" type="button" aria-pressed="false"><span>♡</span><span data-i18n="favorites">我的收藏</span></button>
@@ -201,6 +201,29 @@
       } catch (e) { resetVerifyUI(id, t('networkError')); }
     }
 
+    /* Shareable view state: keep search, sort and favorites filter in the URL query string. */
+    function syncUrlState() {
+      const params = new URLSearchParams();
+      const q = document.getElementById('search-input').value.trim();
+      if (q) params.set('q', q);
+      if (document.getElementById('sort-select').value === 'title') params.set('sort', 'title');
+      if (showFavoritesOnly) params.set('fav', '1');
+      const query = params.toString();
+      history.replaceState(null, '', location.pathname + (query ? '?' + query : ''));
+    }
+    function updateClearButton() {
+      const btn = document.getElementById('clear-search');
+      const hasText = document.getElementById('search-input').value.trim().length > 0;
+      if (hasText) btn.removeAttribute('hidden'); else btn.setAttribute('hidden', '');
+    }
+    function clearSearch() {
+      document.getElementById('search-input').value = '';
+      document.getElementById('search-input').focus();
+      updateClearButton();
+      renderResources();
+      syncUrlState();
+    }
+
     if (token) {
       document.getElementById('nav-login').classList.add('hidden');
       document.getElementById('nav-register').classList.add('hidden');
@@ -213,13 +236,22 @@
       if (favoriteButton) toggleFavorite(favoriteButton.dataset.favoriteKey);
       if (e.target.closest('[data-copy-page]')) copyPageLink();
     });
-    document.getElementById('search-input').addEventListener('input', renderResources);
-    document.getElementById('sort-select').addEventListener('change', renderResources);
+    document.getElementById('search-input').addEventListener('input', () => {
+      updateClearButton();
+      renderResources();
+      syncUrlState();
+    });
+    document.getElementById('clear-search').addEventListener('click', clearSearch);
+    document.getElementById('sort-select').addEventListener('change', () => {
+      renderResources();
+      syncUrlState();
+    });
     document.getElementById('favorites-filter').addEventListener('click', e => {
       showFavoritesOnly = !showFavoritesOnly;
       e.currentTarget.setAttribute('aria-pressed', String(showFavoritesOnly));
       e.currentTarget.classList.toggle('active', showFavoritesOnly);
       renderResources();
+      syncUrlState();
     });
     document.getElementById('language-select').addEventListener('change', e => {
       language = e.target.value; localStorage.setItem('siteLanguage', language); applyLanguage();
@@ -227,7 +259,22 @@
     document.getElementById('theme-toggle').addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'));
     document.addEventListener('keydown', e => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); document.getElementById('search-input').focus(); }
+      if (e.key === 'Escape' && document.getElementById('search-input').value.trim()) { clearSearch(); }
     });
+
+    /* Restore view state from the URL query string before first render. */
+    const urlParams = new URLSearchParams(location.search);
+    const urlQ = urlParams.get('q') || '';
+    const urlSort = urlParams.get('sort');
+    const urlFav = urlParams.get('fav') === '1';
+    document.getElementById('search-input').value = urlQ;
+    if (urlSort === 'title') document.getElementById('sort-select').value = 'title';
+    showFavoritesOnly = urlFav;
+    const favBtn = document.getElementById('favorites-filter');
+    favBtn.setAttribute('aria-pressed', String(showFavoritesOnly));
+    favBtn.classList.toggle('active', showFavoritesOnly);
+    updateClearButton();
+
     applyTheme(localStorage.getItem('siteTheme') || 'dark');
     applyLanguage();
     loadResources();

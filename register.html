@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b1020">
   <title>註冊 - 資源分享站</title>
   <link rel="stylesheet" href="/style.css?v=3">
   <script src="https://js.hcaptcha.com/1/api.js?onload=onHCaptchaLoad&render=explicit" async defer></script>
@@ -10,19 +11,15 @@
 <body>
   <nav class="navbar">
     <div class="container">
-      <a href="/" class="logo">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-          <polyline points="7 10 12 15 17 10"/>
-          <line x1="12" y1="15" x2="12" y2="3"/>
-        </svg>
-        資源分享站
+      <a href="/" class="logo" aria-label="資源分享站首頁">
+        <span class="logo-mark">R</span><span>Resource<span class="logo-light">Hub</span></span>
       </a>
       <div class="nav-links">
         <a href="/">首頁</a>
         <a href="/login.html">登錄</a>
         <a href="/register.html" class="active">註冊</a>
       </div>
+      <button id="theme-toggle" class="icon-button" type="button" aria-label="切換明暗主題" title="切換明暗主題">☀</button>
     </div>
   </nav>
 
@@ -38,7 +35,9 @@
         </div>
         <div class="form-group">
           <label>密碼</label>
-          <input type="password" id="password" required placeholder="至少12位字符" autocomplete="new-password">
+          <input type="password" id="password" required placeholder="至少12位字符" autocomplete="new-password" minlength="12">
+          <div class="password-meter" id="password-meter" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+          <p class="password-hint" id="password-hint" role="status"></p>
         </div>
         <div class="form-group" style="margin-top:16px;">
           <div id="hcaptcha-container" aria-label="hCaptcha 人機驗證"></div>
@@ -48,6 +47,7 @@
           <span id="btn-text">註冊</span>
         </button>
       </form>
+      <p class="auth-sub">已有賬號？<a href="/login.html">立即登錄</a></p>
     </div>
   </main>
 
@@ -62,9 +62,22 @@
     function onHCaptchaLoad() {
       if (typeof hcaptcha === 'undefined') return;
       hcaptchaReady = true;
+      renderCaptcha();
+    }
+
+    function captchaTheme() {
+      return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+    }
+
+    function renderCaptcha() {
+      if (!hcaptchaReady || typeof hcaptcha === 'undefined') return;
+      if (hcaptchaWidgetId !== null) { try { hcaptcha.remove(hcaptchaWidgetId); } catch (e) {} hcaptchaWidgetId = null; }
+      hcaptchaToken = '';
+      const container = document.getElementById('hcaptcha-container');
+      if (container) container.innerHTML = '';
       hcaptchaWidgetId = hcaptcha.render('#hcaptcha-container', {
         sitekey: HCAPTCHA_SITE_KEY,
-        theme: 'light',
+        theme: captchaTheme(),
         callback: (token) => {
           hcaptchaToken = token;
           document.getElementById('hcaptcha-status').textContent = '驗證完成';
@@ -81,6 +94,18 @@
       document.getElementById('hcaptcha-status').textContent = '請完成 hCaptcha 圖片驗證';
     }
 
+    function applyTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      localStorage.setItem('siteTheme', theme);
+      const btn = document.getElementById('theme-toggle');
+      btn.textContent = theme === 'light' ? '☾' : '☀';
+      btn.setAttribute('aria-label', theme === 'light' ? '切換深色主題' : '切換淺色主題');
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'light' ? '#f4f6fb' : '#0b1020');
+      renderCaptcha();
+    }
+    document.getElementById('theme-toggle').addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'));
+    applyTheme(localStorage.getItem('siteTheme') || 'dark');
+
     function showToast(msg, isError) {
       const t = document.getElementById('toast');
       t.textContent = msg;
@@ -89,13 +114,46 @@
       setTimeout(() => t.classList.remove('show'), 3000);
     }
 
+    function evaluateStrength(password) {
+      let score = 0;
+      if (password.length >= 12) score += 1;
+      if (/[a-z]/.test(password) && /[A-Z]/.test(password)) score += 1;
+      if (/[0-9]/.test(password)) score += 1;
+      if (/[^A-Za-z0-9]/.test(password)) score += 1;
+      return score;
+    }
+
+    function updateStrengthMeter(password) {
+      const meter = document.getElementById('password-meter');
+      const hint = document.getElementById('password-hint');
+      const segments = meter.querySelectorAll('span');
+      segments.forEach(s => { s.className = ''; });
+      if (!password) { hint.textContent = ''; return; }
+      const score = evaluateStrength(password);
+      segments.forEach((s, i) => {
+        if (i < score) {
+          s.classList.add('fill');
+          if (score >= 4) s.classList.add('strong');
+          else if (score <= 2) s.classList.add('weak');
+        }
+      });
+      const labels = ['太弱', '較弱', '中等', '良好', '很強'];
+      hint.textContent = '密碼強度：' + labels[score];
+    }
+
+    document.getElementById('password').addEventListener('input', (e) => updateStrengthMeter(e.target.value));
+
     document.getElementById('register-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('submit-btn');
       const btnText = document.getElementById('btn-text');
-      const email = document.getElementById('email').value;
+      const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
 
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showToast('請輸入有效的郵箱地址', true);
+        return;
+      }
       if (password.length < 12) {
         showToast('密碼至少12位', true);
         return;

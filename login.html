@@ -3,25 +3,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b1020">
   <title>登錄 - 資源分享站</title>
   <link rel="stylesheet" href="/style.css?v=3">
 </head>
 <body>
   <nav class="navbar">
     <div class="container">
-      <a href="/" class="logo">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-          <polyline points="7 10 12 15 17 10"/>
-          <line x1="12" y1="15" x2="12" y2="3"/>
-        </svg>
-        資源分享站
+      <a href="/" class="logo" aria-label="資源分享站首頁">
+        <span class="logo-mark">R</span><span>Resource<span class="logo-light">Hub</span></span>
       </a>
       <div class="nav-links">
         <a href="/">首頁</a>
         <a href="/login.html" class="active">登錄</a>
         <a href="/register.html">註冊</a>
       </div>
+      <button id="theme-toggle" class="icon-button" type="button" aria-label="切換明暗主題" title="切換明暗主題">☀</button>
     </div>
   </nav>
 
@@ -43,6 +40,7 @@
           <span id="btn-text">登錄</span>
         </button>
       </form>
+      <p class="auth-sub">還沒有賬號？<a href="/register.html">立即註冊</a></p>
     </div>
   </main>
 
@@ -57,12 +55,28 @@
       setTimeout(() => t.classList.remove('show'), 3000);
     }
 
+    function applyTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      localStorage.setItem('siteTheme', theme);
+      const btn = document.getElementById('theme-toggle');
+      btn.textContent = theme === 'light' ? '☾' : '☀';
+      btn.setAttribute('aria-label', theme === 'light' ? '切換深色主題' : '切換淺色主題');
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'light' ? '#f4f6fb' : '#0b1020');
+    }
+    document.getElementById('theme-toggle').addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'));
+    applyTheme(localStorage.getItem('siteTheme') || 'dark');
+
     document.getElementById('login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('submit-btn');
       const btnText = document.getElementById('btn-text');
-      const email = document.getElementById('email').value;
+      const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showToast('請輸入有效的郵箱地址', true);
+        return;
+      }
 
       btn.disabled = true;
       btnText.innerHTML = '<div class="spinner" style="width:18px;height:18px;border-width:2px;"></div>';
