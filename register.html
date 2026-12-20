@@ -26,31 +26,40 @@
     </div>
   </nav>
 
-  <main class="container" style="max-width:420px;margin-top:80px;">
-    <div class="resource-card" style="padding:40px;">
+  <main class="container" style="max-width:440px;margin-top:64px;">
+    <div class="resource-card" style="padding:32px;">
       <h2 style="margin-bottom:8px;font-size:1.5rem;">創建賬號</h2>
-      <p style="color:var(--text-dim);margin-bottom:28px;">註冊後即可永久跳過人機驗證</p>
-
+      <p style="color:var(--text-dim);margin-bottom:24px;">請先驗證電子郵箱，再完成註冊。</p>
       <form id="register-form">
         <div class="form-group">
-          <label>郵箱</label>
-          <input type="email" id="email" required placeholder="your@email.com" autocomplete="email">
+          <label for="email">電子郵箱</label>
+          <div style="display:flex;gap:8px;">
+            <input type="email" id="email" required placeholder="your@email.com" autocomplete="email" style="min-width:0;flex:1;">
+            <button type="button" class="btn btn-secondary" id="send-code-btn" style="white-space:nowrap;">發送驗證碼</button>
+          </div>
         </div>
         <div class="form-group">
-          <label>密碼</label>
+          <label for="email-code">郵箱驗證碼</label>
+          <div style="display:flex;gap:8px;">
+            <input type="text" id="email-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="輸入 6 位數驗證碼" style="min-width:0;flex:1;">
+            <button type="button" class="btn btn-secondary" id="verify-code-btn" style="white-space:nowrap;">驗證郵箱</button>
+          </div>
+          <p id="email-status" role="status" style="font-size:0.85rem;color:var(--text-dim);margin-top:6px;">驗證碼有效期 10 分鐘</p>
+        </div>
+        <div class="form-group">
+          <label for="password">密碼</label>
           <input type="password" id="password" required placeholder="至少12位字符" autocomplete="new-password">
         </div>
         <div class="form-group" style="margin-top:16px;">
           <div id="hcaptcha-container" aria-label="hCaptcha 人機驗證"></div>
-          <p id="hcaptcha-status" role="status" style="font-size:0.85rem;color:var(--text-dim);margin-top:8px;">hCaptcha 載入中…</p>
+          <p id="hcaptcha-status" role="status" style="font-size:0.85rem;color:var(--text-dim);margin-top:8px;">請完成驗證碼發送前的人機驗證</p>
         </div>
         <button type="submit" class="btn btn-primary" style="width:100%;margin-top:8px;" id="submit-btn">
-          <span id="btn-text">註冊</span>
+          <span id="btn-text">完成註冊</span>
         </button>
       </form>
     </div>
   </main>
-
   <div id="toast" class="toast"></div>
 
   <script>
@@ -58,6 +67,8 @@
     let hcaptchaReady = false;
     let hcaptchaWidgetId = null;
     let hcaptchaToken = '';
+    let emailVerified = false;
+    let verifiedEmail = '';
 
     function onHCaptchaLoad() {
       if (typeof hcaptcha === 'undefined') return;
@@ -65,72 +76,126 @@
       hcaptchaWidgetId = hcaptcha.render('#hcaptcha-container', {
         sitekey: HCAPTCHA_SITE_KEY,
         theme: 'light',
-        callback: (token) => {
+        callback: token => {
           hcaptchaToken = token;
-          document.getElementById('hcaptcha-status').textContent = '驗證完成';
+          document.getElementById('hcaptcha-status').textContent = '人機驗證完成';
         },
         'expired-callback': () => {
           hcaptchaToken = '';
-          document.getElementById('hcaptcha-status').textContent = '驗證已過期，請重新完成驗證';
+          document.getElementById('hcaptcha-status').textContent = '驗證已過期，請重新完成';
         },
         'error-callback': () => {
           hcaptchaToken = '';
           document.getElementById('hcaptcha-status').textContent = '驗證載入失敗，請重新整理頁面';
         }
       });
-      document.getElementById('hcaptcha-status').textContent = '請完成 hCaptcha 圖片驗證';
+      document.getElementById('hcaptcha-status').textContent = '請完成 hCaptcha 人機驗證';
     }
 
-    function showToast(msg, isError) {
-      const t = document.getElementById('toast');
-      t.textContent = msg;
-      t.className = 'toast' + (isError ? ' error' : '');
-      requestAnimationFrame(() => t.classList.add('show'));
-      setTimeout(() => t.classList.remove('show'), 3000);
+    function showToast(message, isError) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = 'toast' + (isError ? ' error' : '');
+      requestAnimationFrame(() => toast.classList.add('show'));
+      setTimeout(() => toast.classList.remove('show'), 3000);
     }
 
-    document.getElementById('register-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById('submit-btn');
-      const btnText = document.getElementById('btn-text');
-      const email = document.getElementById('email').value;
-      const password = document.getElementById('password').value;
+    function currentEmail() {
+      return document.getElementById('email').value.trim().toLowerCase();
+    }
 
-      if (password.length < 12) {
-        showToast('密碼至少12位', true);
-        return;
-      }
-      if (!hcaptchaReady || !hcaptchaToken) {
-        showToast('請先完成 hCaptcha 圖片驗證', true);
-        return;
-      }
+    document.getElementById('email').addEventListener('input', () => {
+      emailVerified = false;
+      verifiedEmail = '';
+      document.getElementById('email-status').textContent = '郵箱已更改，請重新驗證';
+    });
 
-      btn.disabled = true;
-      btnText.innerHTML = '<div class="spinner" style="width:18px;height:18px;border-width:2px;"></div>';
-
+    document.getElementById('send-code-btn').addEventListener('click', async () => {
+      const email = currentEmail();
+      if (!email) return showToast('請先輸入電子郵箱', true);
+      if (!hcaptchaReady || !hcaptchaToken) return showToast('請先完成 hCaptcha 驗證', true);
+      const button = document.getElementById('send-code-btn');
+      button.disabled = true;
+      button.textContent = '發送中…';
       try {
-        const res = await fetch('/api/auth/register', {
+        const response = await fetch('/api/auth/send-code', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, hcaptchaToken })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || '驗證碼發送失敗');
+        showToast(data.message || '驗證碼已發送');
+        document.getElementById('email-status').textContent = '請查看收件匣或垃圾郵件匣';
+        hcaptchaToken = '';
+        if (hcaptchaWidgetId !== null) hcaptcha.reset(hcaptchaWidgetId);
+        document.getElementById('hcaptcha-status').textContent = '發送完成；註冊前請再次完成 hCaptcha';
+      } catch (error) {
+        showToast(error.message || '發送失敗', true);
+        hcaptchaToken = '';
+        if (hcaptchaWidgetId !== null) hcaptcha.reset(hcaptchaWidgetId);
+      } finally {
+        button.disabled = false;
+        button.textContent = '重新發送';
+      }
+    });
+
+    document.getElementById('verify-code-btn').addEventListener('click', async () => {
+      const email = currentEmail();
+      const code = document.getElementById('email-code').value.trim();
+      if (!email || !/^\d{6}$/.test(code)) return showToast('請輸入 6 位數驗證碼', true);
+      const button = document.getElementById('verify-code-btn');
+      button.disabled = true;
+      try {
+        const response = await fetch('/api/auth/verify-code', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, code })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || '驗證失敗');
+        emailVerified = true;
+        verifiedEmail = email;
+        document.getElementById('email-status').textContent = '✓ 電子郵箱驗證成功';
+        showToast('郵箱驗證成功');
+      } catch (error) {
+        emailVerified = false;
+        verifiedEmail = '';
+        showToast(error.message || '驗證失敗', true);
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    document.getElementById('register-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const email = currentEmail();
+      const password = document.getElementById('password').value;
+      if (!emailVerified || verifiedEmail !== email) return showToast('請先完成郵箱驗證', true);
+      if (password.length < 12) return showToast('密碼至少 12 位', true);
+      if (!hcaptchaReady || !hcaptchaToken) return showToast('請再次完成 hCaptcha 驗證', true);
+
+      const button = document.getElementById('submit-btn');
+      const label = document.getElementById('btn-text');
+      button.disabled = true;
+      label.textContent = '註冊中…';
+      try {
+        const response = await fetch('/api/auth/register', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, password, hcaptchaToken })
         });
-
-        const data = await res.json();
-        if (data.success) {
-          showToast('註冊成功！');
-          setTimeout(() => location.href = '/login.html', 800);
-        } else {
-          showToast(data.error || '註冊失敗', true);
-          hcaptchaToken = '';
-          if (hcaptchaWidgetId !== null && typeof hcaptcha !== 'undefined') hcaptcha.reset(hcaptchaWidgetId);
-        }
-      } catch (e) {
-        showToast('網絡錯誤', true);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || '註冊失敗');
+        showToast('註冊成功！');
+        setTimeout(() => location.href = '/login.html', 800);
+      } catch (error) {
+        showToast(error.message || '註冊失敗', true);
         hcaptchaToken = '';
-        if (hcaptchaWidgetId !== null && typeof hcaptcha !== 'undefined') hcaptcha.reset(hcaptchaWidgetId);
+        if (hcaptchaWidgetId !== null) hcaptcha.reset(hcaptchaWidgetId);
       } finally {
-        btn.disabled = false;
-        btnText.textContent = '註冊';
+        button.disabled = false;
+        label.textContent = '完成註冊';
       }
     });
   </script>

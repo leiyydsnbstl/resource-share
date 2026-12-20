@@ -36,3 +36,17 @@ The new signed tokens expire after 12 hours. Existing unsigned tokens are intent
 This PR changes only authentication, administrator resource handling, Turnstile verification, and this deployment note. It does not change the AI evolution workflow, agent, schedule, branch selection, PR stacking, or integration process.
 
 Before production deployment, test registration, login, legacy-password upgrade, normal-user denial from administrator APIs, administrator resource creation/deletion, and Turnstile verification on a preview deployment. Configure Cloudflare rate limiting for login and registration endpoints as a separate dashboard-level control.
+
+
+## Email OTP registration (this PR)
+
+The registration flow now requires both a verified email address and a fresh hCaptcha response. Before testing the preview, configure these **Preview-only** Cloudflare Pages variables:
+
+- `RESEND_API_KEY`: Resend API key stored as a secret.
+- `RESEND_FROM_EMAIL`: sender identity on a domain verified in Resend, for example `ResourceHub <no-reply@your-verified-domain.example>`. Replace this example with your actual verified sender.
+
+Keep these values out of source control. Do not configure Production until the preview has been tested and the change is approved for release.
+
+Apply `migrations/0002_email_verifications.sql` to the **Preview D1 database bound as `DB`** before testing. Do not apply it to Production as part of preview setup. If Preview currently shares the Production D1 database, stop and create/configure a separate Preview database first.
+
+The email code is valid for 10 minutes, may be resent after 60 seconds, and allows up to five incorrect attempts. The server stores only an HMAC digest of the code. hCaptcha is required both when requesting the email and when submitting registration.
