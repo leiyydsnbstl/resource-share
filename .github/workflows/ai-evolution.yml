@@ -38,6 +38,12 @@ jobs:
           echo "base_ref=$BASE_REF" >> "$GITHUB_OUTPUT"
           echo "Next iteration will be based on: $BASE_REF"
           git checkout --detach "origin/$BASE_REF"
+          CONTEXT="$(git log -5 --oneline --decorate)"
+          {
+            echo "previous_context<<EOF"
+            echo "$CONTEXT"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Ask AI for a guarded multi-file frontend improvement
         id: agent
@@ -45,7 +51,7 @@ jobs:
           TOKENROUTER_API_KEY: ${{ secrets.TOKENROUTER_API_KEY }}
           OPENROUTER_MODEL: prime-intellect/intellect-4:free
           OPENROUTER_BASE_URL: https://openrouter.ai/api/v1
-          PREVIOUS_ITERATION_CONTEXT: ${{ steps.parent.outputs.base_ref }}
+          PREVIOUS_ITERATION_CONTEXT: ${{ steps.parent.outputs.previous_context }}
         run: python agent.py
 
       - name: Open a stacked draft pull request
