@@ -14,7 +14,7 @@ export async function onRequestPost({ request, env }) {
     const body = await request.json();
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const code = typeof body.code === "string" ? body.code.trim() : "";
-    if (!email || email.length > 254 || !/^\\d{6}$/.test(code)) {
+    if (!email || email.length > 254 || !/^\d{6}$/.test(code)) {
       return Response.json({ error: "請輸入 6 位數驗證碼" }, { status: 400 });
     }
 
