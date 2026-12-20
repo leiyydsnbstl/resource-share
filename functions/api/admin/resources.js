@@ -40,7 +40,7 @@ export async function onRequestPost({ request, env }) {
 
     await env.DB.prepare(
       "INSERT INTO resources (title, description, link) VALUES (?, ?, ?)"
-    ).bind(body.title.trim(), (body.description || "").trim(), body.link.trim()).run();
+    ).bind(body.title.trim(), (typeof body.description === "string" ? body.description.trim() : ""), body.link.trim()).run();
 
     return Response.json({ success: true });
   } catch {
@@ -51,7 +51,7 @@ export async function onRequestPost({ request, env }) {
 export async function onRequestDelete({ request, env }) {
   try {
     const user = await getAdminUser(request, env);
-    if (!user || user.is_admin !== 1) {
+    if (!user || Number(user.is_admin) !== 1) {
       return Response.json({ error: "無權限" }, { status: 403 });
     }
 
