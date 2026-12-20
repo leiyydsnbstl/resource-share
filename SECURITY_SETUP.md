@@ -4,7 +4,7 @@ This PR changes the authentication and Turnstile server-side configuration. Comp
 
 ## Required Cloudflare Pages secrets
 
-In the Pages project, open **Settings → Variables and Secrets → Production** and add:
+In the Pages project, open **Settings → Variables and Secrets** and add both secrets to **Production**. Also add them to **Preview** if you intend to test login and downloads on a PR preview deployment. For preview Turnstile tests, ensure the widget permits the preview hostname.
 
 - `AUTH_TOKEN_SECRET`: a newly generated, high-entropy random secret with at least 32 characters. Do not reuse an API key or password.
 - `TURNSTILE_SECRET_KEY`: the newly rotated Turnstile **secret key** from the Cloudflare Turnstile widget.
