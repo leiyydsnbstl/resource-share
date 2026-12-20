@@ -37,7 +37,7 @@ export async function onRequestPost({ request, env }) {
     const password = typeof body.password === "string" ? body.password : "";
     const hcaptchaToken = typeof body.hcaptchaToken === "string" ? body.hcaptchaToken : "";
 
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254 ||
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
         password.length < 12 || password.length > 1024) {
       return Response.json({ error: "請提供有效郵箱，密碼至少12位" }, { status: 400 });
     }
@@ -77,7 +77,7 @@ export async function onRequestPost({ request, env }) {
       ? error.message.slice(0, 300)
       : "No error message available";
     const errorStack = typeof error?.stack === "string"
-      ? error.stack.split("\\n").slice(0, 5).join(" | ")
+      ? error.stack.split("\n").slice(0, 5).join(" | ")
       : undefined;
 
     console.error("[auth/register] failed", {
