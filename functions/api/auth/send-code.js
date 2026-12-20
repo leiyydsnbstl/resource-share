@@ -1,5 +1,5 @@
 const SITE_KEY = "a23c5554-afd4-4280-b90c-cfbcd61ccaec";
-const EMAIL_RE = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 async function verifyHCaptcha(token, request, secret) {
   if (typeof token !== "string" || !token || token.length > 4096) return false;
@@ -63,7 +63,7 @@ export async function onRequestPost({ request, env }) {
         from: env.RESEND_FROM_EMAIL,
         to: [email],
         subject: "資源分享站註冊驗證碼",
-        text: "你的註冊驗證碼是：" + code + "\\n驗證碼 10 分鐘內有效。如非本人操作，請忽略此郵件。",
+        text: "你的註冊驗證碼是：" + code + "\n驗證碼 10 分鐘內有效。如非本人操作，請忽略此郵件。",
         html: "<p>你的註冊驗證碼是：</p><p style=\"font-size:28px;font-weight:700;letter-spacing:6px\">" + code + "</p><p>驗證碼 10 分鐘內有效。如非本人操作，請忽略此郵件。</p>"
       })
     });
