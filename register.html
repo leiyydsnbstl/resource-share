@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>註冊 - 資源分享站</title>
   <link rel="stylesheet" href="/style.css?v=2">
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer></script>
+  <script src="https://js.hcaptcha.com/1/api.js?onload=onHCaptchaLoad&render=explicit" async defer></script>
 </head>
 <body>
   <nav class="navbar">
@@ -41,8 +41,8 @@
           <input type="password" id="password" required placeholder="至少12位字符" autocomplete="new-password">
         </div>
         <div class="form-group" style="margin-top:16px;">
-          <div id="turnstile-container" aria-label="Cloudflare 人機驗證"></div>
-          <p id="turnstile-status" role="status" style="font-size:0.85rem;color:var(--text-dim);margin-top:8px;">安全驗證載入中…</p>
+          <div id="hcaptcha-container" aria-label="hCaptcha 人機驗證"></div>
+          <p id="hcaptcha-status" role="status" style="font-size:0.85rem;color:var(--text-dim);margin-top:8px;">hCaptcha 載入中…</p>
         </div>
         <button type="submit" class="btn btn-primary" style="width:100%;margin-top:8px;" id="submit-btn">
           <span id="btn-text">註冊</span>
@@ -54,31 +54,31 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const TURNSTILE_SITE_KEY = '0x4AAAAAAEZGO-dw40Uj3PCI';
-    let turnstileReady = false;
-    let turnstileWidgetId = null;
-    let turnstileToken = '';
+    const HCAPTCHA_SITE_KEY = 'a23c5554-afd4-4280-b90c-cfbcd61ccaec';
+    let hcaptchaReady = false;
+    let hcaptchaWidgetId = null;
+    let hcaptchaToken = '';
 
-    function onTurnstileLoad() {
-      if (typeof turnstile === 'undefined') return;
-      turnstileReady = true;
-      turnstileWidgetId = turnstile.render('#turnstile-container', {
-        sitekey: TURNSTILE_SITE_KEY,
-        theme: 'auto',
+    function onHCaptchaLoad() {
+      if (typeof hcaptcha === 'undefined') return;
+      hcaptchaReady = true;
+      hcaptchaWidgetId = hcaptcha.render('#hcaptcha-container', {
+        sitekey: HCAPTCHA_SITE_KEY,
+        theme: 'light',
         callback: (token) => {
-          turnstileToken = token;
-          document.getElementById('turnstile-status').textContent = '驗證完成';
+          hcaptchaToken = token;
+          document.getElementById('hcaptcha-status').textContent = '驗證完成';
         },
         'expired-callback': () => {
-          turnstileToken = '';
-          document.getElementById('turnstile-status').textContent = '驗證已過期，請重新完成驗證';
+          hcaptchaToken = '';
+          document.getElementById('hcaptcha-status').textContent = '驗證已過期，請重新完成驗證';
         },
         'error-callback': () => {
-          turnstileToken = '';
-          document.getElementById('turnstile-status').textContent = '驗證載入失敗，請重新整理頁面';
+          hcaptchaToken = '';
+          document.getElementById('hcaptcha-status').textContent = '驗證載入失敗，請重新整理頁面';
         }
       });
-      document.getElementById('turnstile-status').textContent = '請完成 Cloudflare 安全驗證';
+      document.getElementById('hcaptcha-status').textContent = '請完成 hCaptcha 圖片驗證';
     }
 
     function showToast(msg, isError) {
@@ -100,8 +100,8 @@
         showToast('密碼至少12位', true);
         return;
       }
-      if (!turnstileReady || !turnstileToken) {
-        showToast('請先完成 Cloudflare 安全驗證', true);
+      if (!hcaptchaReady || !hcaptchaToken) {
+        showToast('請先完成 hCaptcha 圖片驗證', true);
         return;
       }
 
@@ -112,7 +112,7 @@
         const res = await fetch('/api/auth/register', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password, turnstileToken })
+          body: JSON.stringify({ email, password, hcaptchaToken })
         });
 
         const data = await res.json();
@@ -121,13 +121,13 @@
           setTimeout(() => location.href = '/login.html', 800);
         } else {
           showToast(data.error || '註冊失敗', true);
-          turnstileToken = '';
-          if (turnstileWidgetId !== null && typeof turnstile !== 'undefined') turnstile.reset(turnstileWidgetId);
+          hcaptchaToken = '';
+          if (hcaptchaWidgetId !== null && typeof hcaptcha !== 'undefined') hcaptcha.reset(hcaptchaWidgetId);
         }
       } catch (e) {
         showToast('網絡錯誤', true);
-        turnstileToken = '';
-        if (turnstileWidgetId !== null && typeof turnstile !== 'undefined') turnstile.reset(turnstileWidgetId);
+        hcaptchaToken = '';
+        if (hcaptchaWidgetId !== null && typeof hcaptcha !== 'undefined') hcaptcha.reset(hcaptchaWidgetId);
       } finally {
         btn.disabled = false;
         btnText.textContent = '註冊';
