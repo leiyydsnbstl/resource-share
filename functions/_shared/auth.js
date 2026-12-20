@@ -53,7 +53,7 @@ export async function verifyPassword(password, stored) {
       const salt = fromBase64Url(parts[2]);
       const expected = fromBase64Url(parts[3]);
       const actual = await derivePasswordHash(password, salt, iterations);
-      if (actual.length !== expected.length) return { valid: false, needsUpgrade: false };
+      if (expected.length !== 32 || actual.length !== expected.length) return { valid: false, needsUpgrade: false };
       let difference = 0;
       for (let index = 0; index < actual.length; index++) {
         difference |= actual[index] ^ expected[index];
