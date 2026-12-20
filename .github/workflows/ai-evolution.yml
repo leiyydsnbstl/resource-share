@@ -24,20 +24,19 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
       - name: Select the latest open AI iteration as the next parent
         id: parent
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           BASE_REF="$(gh pr list --state open --limit 100 --json headRefName,createdAt --jq '[.[] | select(.headRefName | startswith("ai-evolution/iteration-"))] | sort_by(.createdAt) | last | .headRefName // "main"')"
+          git fetch origin "$BASE_REF"
+          if [ "$BASE_REF" != "main" ] && git merge-base --is-ancestor "origin/$BASE_REF" origin/main; then
+            echo "Previous AI iteration is already included in main; starting a fresh chain."
+            BASE_REF="main"
+          fi
           echo "base_ref=$BASE_REF" >> "$GITHUB_OUTPUT"
           echo "Next iteration will be based on: $BASE_REF"
-          git fetch origin "$BASE_REF"
           git checkout --detach "origin/$BASE_REF"
 
       - name: Ask AI for a guarded multi-file frontend improvement
@@ -71,3 +70,19 @@ jobs:
           **Scope:** style.css, index.html, login.html, and register.html only. Backend authentication, authorization, Turnstile verification, API functions, and database migrations remain excluded.
 
           **Validation:** git diff --check and Node.js syntax checks for inline JavaScript. Review the PR chain and preview before merging. No automatic merge or production deployment is performed."
+
+      - name: Refresh the one-click consolidated review PR
+        if: steps.agent.outputs.changed == 'true' && steps.parent.outputs.base_ref != 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.agent.outputs.branch }}
+        run: |
+          git push origin "$BRANCH:refs/heads/ai-evolution/integration" --force
+          if ! gh pr list --state open --head ai-evolution/integration --base main --json number --jq 'length > 0' | grep -q true; then
+            gh pr create \
+              --draft \
+              --base main \
+              --head ai-evolution/integration \
+              --title "AI website evolution: consolidated review" \
+              --body "This is the cumulative integration PR for the stacked AI evolution iterations. Its branch is refreshed from the newest iteration, so review this PR to inspect the complete accumulated result and merge the evolution chain in one operation. Individual iteration PRs remain available for history and incremental review. No automatic merge or production deployment is performed."
+          fi
