@@ -208,7 +208,12 @@
       document.getElementById('user-email').textContent = userData.email || '';
       if (userData.is_admin) document.getElementById('nav-admin').classList.remove('hidden');
     }
-    document.getElementById('resource-list').addEventListener('click', e => {\n      const favoriteButton = e.target.closest('[data-favorite-key]');\n      if (favoriteButton) toggleFavorite(favoriteButton.dataset.favoriteKey);\n      if (e.target.closest('[data-copy-page]')) copyPageLink();\n    });\n    document.getElementById('resource-list').addEventListener('click', e => {\n      const favoriteButton = e.target.closest('[data-favorite-key]');\n      if (favoriteButton) toggleFavorite(favoriteButton.dataset.favoriteKey);\n      if (e.target.closest('[data-copy-page]')) copyPageLink();\n    });\n    document.getElementById('search-input').addEventListener('input', renderResources);
+    document.getElementById('resource-list').addEventListener('click', e => {
+      const favoriteButton = e.target.closest('[data-favorite-key]');
+      if (favoriteButton) toggleFavorite(favoriteButton.dataset.favoriteKey);
+      if (e.target.closest('[data-copy-page]')) copyPageLink();
+    });
+    document.getElementById('search-input').addEventListener('input', renderResources);
     document.getElementById('sort-select').addEventListener('change', renderResources);
     document.getElementById('favorites-filter').addEventListener('click', e => {
       showFavoritesOnly = !showFavoritesOnly;
