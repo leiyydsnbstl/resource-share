@@ -87,15 +87,27 @@
           return;
         }
 
-        container.innerHTML = data.resources.map(r => `
-          <div class="admin-resource-item">
-            <div>
-              <div style="font-weight:600;color:#fff;margin-bottom:4px;">${r.title}</div>
-              <div style="font-size:0.85rem;color:var(--text-dim);">${r.description || '無描述'}</div>
-            </div>
-            <button class="btn btn-danger" onclick="deleteResource(${r.id})">刪除</button>
-          </div>
-        `).join('');
+        container.replaceChildren();
+        for (const resource of data.resources) {
+          const item = document.createElement('div');
+          item.className = 'admin-resource-item';
+
+          const details = document.createElement('div');
+          const title = document.createElement('div');
+          title.style.cssText = 'font-weight:600;color:#fff;margin-bottom:4px;';
+          title.textContent = String(resource.title || '');
+          const description = document.createElement('div');
+          description.style.cssText = 'font-size:0.85rem;color:var(--text-dim);';
+          description.textContent = resource.description || '無描述';
+          details.append(title, description);
+
+          const remove = document.createElement('button');
+          remove.className = 'btn btn-danger';
+          remove.textContent = '刪除';
+          remove.addEventListener('click', () => deleteResource(resource.id));
+          item.append(details, remove);
+          container.append(item);
+        }
       } catch (e) {
         showToast('加載失敗', true);
       }
