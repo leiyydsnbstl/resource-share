@@ -15,7 +15,8 @@ API_URL = "https://openrouter.ai/api/v1/chat/completions"
 MODEL = os.environ.get("OPENROUTER_MODEL", "").strip() or "prime-intellect/intellect-4:free"
 TARGET = Path("style.css")
 MAX_CHARS = 120_000
-MAX_ATTEMPTS = 3
+MAX_RETRY_SECONDS = 600
+MAX_BACKOFF_SECONDS = 60
 
 
 def output(name, value):
@@ -26,7 +27,7 @@ def output(name, value):
 
 
 def _retryable_http_error(status, detail):
-    if status in (502, 503, 504):
+    if status in (500, 502, 503, 504):
         return True
     if status != 429:
         return False
@@ -53,8 +54,8 @@ def _retry_delay(headers, detail, attempt):
     try:
         seconds = float(retry_after)
     except (TypeError, ValueError):
-        seconds = 2 ** attempt
-    return max(1.0, min(seconds, 5.0))
+        seconds = min(2 ** min(attempt, 6), MAX_BACKOFF_SECONDS)
+    return max(1.0, min(seconds, MAX_BACKOFF_SECONDS))
 
 
 def call_model(css):
@@ -113,34 +114,47 @@ Do not invent new site functionality. Keep the result under 120000 characters.
         method="POST",
     )
 
-    for attempt in range(MAX_ATTEMPTS):
+    # Keep trying transient provider/shared-pool failures for up to ten minutes.
+    # Account-level daily quota errors remain non-retryable and fail immediately.
+    deadline = time.monotonic() + MAX_RETRY_SECONDS
+    attempt = 0
+    while True:
+        attempt += 1
         try:
             with urllib.request.urlopen(request, timeout=90) as response:
                 payload = json.loads(response.read().decode("utf-8"))
             break
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", errors="replace")[:1200]
-            if attempt < MAX_ATTEMPTS - 1 and _retryable_http_error(exc.code, detail):
-                delay = _retry_delay(exc.headers, detail, attempt)
-                print(
-                    f"OpenRouter HTTP {exc.code}; transient provider limit/error. "
-                    f"Retrying in {delay:g}s (attempt {attempt + 2}/{MAX_ATTEMPTS})."
-                )
-                time.sleep(delay)
-                continue
-            raise RuntimeError(f"OpenRouter HTTP {exc.code}: {detail}") from None
+            retryable = _retryable_http_error(exc.code, detail)
+            if not retryable:
+                raise RuntimeError(f"OpenRouter HTTP {exc.code}: {detail}") from None
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise RuntimeError(
+                    f"OpenRouter HTTP {exc.code}: transient provider limit persisted "
+                    f"for {MAX_RETRY_SECONDS}s; stopping this run safely."
+                ) from None
+            delay = min(_retry_delay(exc.headers, detail, attempt - 1), remaining)
+            print(
+                f"OpenRouter HTTP {exc.code}; transient provider limit/error. "
+                f"Retrying in {delay:g}s (attempt {attempt + 1}; "
+                f"{remaining:.0f}s retry budget remains)."
+            )
+            time.sleep(delay)
         except urllib.error.URLError as exc:
-            if attempt < MAX_ATTEMPTS - 1:
-                delay = min(2 ** attempt, 5)
-                print(
-                    f"OpenRouter connection error; retrying in {delay}s "
-                    f"(attempt {attempt + 2}/{MAX_ATTEMPTS})."
-                )
-                time.sleep(delay)
-                continue
-            raise RuntimeError(f"OpenRouter connection error: {exc.reason}") from None
-    else:
-        raise RuntimeError("OpenRouter request failed after bounded retries")
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise RuntimeError(
+                    f"OpenRouter connection error persisted for "
+                    f"{MAX_RETRY_SECONDS}s; stopping this run safely."
+                ) from None
+            delay = min(2 ** min(attempt - 1, 6), MAX_BACKOFF_SECONDS, remaining)
+            print(
+                f"OpenRouter connection error; retrying in {delay:g}s "
+                f"(attempt {attempt + 1}; {remaining:.0f}s retry budget remains)."
+            )
+            time.sleep(delay)
 
     try:
         return payload["choices"][0]["message"]["content"]
