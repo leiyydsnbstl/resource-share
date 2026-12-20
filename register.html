@@ -143,7 +143,7 @@
     document.getElementById('verify-code-btn').addEventListener('click', async () => {
       const email = currentEmail();
       const code = document.getElementById('email-code').value.trim();
-      if (!email || !/^\\d{6}$/.test(code)) return showToast('請輸入 6 位數驗證碼', true);
+      if (!email || !/^\d{6}$/.test(code)) return showToast('請輸入 6 位數驗證碼', true);
       const button = document.getElementById('verify-code-btn');
       button.disabled = true;
       try {
