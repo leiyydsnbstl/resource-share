@@ -429,3 +429,22 @@ body::before {
   .navbar .container { padding: 0 16px; }
   .nav-links a { padding: 6px 12px; font-size: 0.85rem; }
 }
+
+/* Accessibility: visible keyboard focus indicator (keyboard-only, mouse users unaffected) */
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.form-group input:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.btn:focus-visible,
+.nav-links a:focus-visible,
+.logo:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
