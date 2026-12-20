@@ -131,7 +131,7 @@
         const action = r.link && safeLink !== '#'
           ? '<a href="' + escapeHtml(safeLink) + '" target="_blank" rel="noopener noreferrer" class="btn btn-success">' + escapeHtml(t('download')) + ' ↗</a>'
           : '<div id="action-' + escapeHtml(r.id) + '"><button class="btn btn-primary" onclick="startVerify(' + Number(r.id) + ')">' + escapeHtml(t('getLink')) + ' →</button></div><div id="turnstile-wrap-' + escapeHtml(r.id) + '" class="turnstile-wrap hidden"></div><div id="link-wrap-' + escapeHtml(r.id) + '" class="hidden link-result"><a href="#" id="download-link-' + escapeHtml(r.id) + '" target="_blank" rel="noopener noreferrer" class="btn btn-success">' + escapeHtml(t('download')) + ' ↗</a></div>';
-        return '<article class="resource-card" data-id="' + escapeHtml(key) + '" style="--card-order:' + index + '"><div class="card-topline"><span class="resource-type">RESOURCE</span><button class="favorite-button ' + (isFavorite ? 'is-favorite' : '') + '" type="button" aria-label="' + escapeHtml(t('favorites')) + '" aria-pressed="' + isFavorite + '" onclick="toggleFavorite(' + JSON.stringify(key).replace(/</g,'\\u003c') + ')">' + (isFavorite ? '♥' : '♡') + '</button></div><h3>' + escapeHtml(r.title || 'Untitled') + '</h3><p>' + escapeHtml(r.description || '') + '</p><div class="card-footer">' + action + '<button class="copy-button" type="button" title="' + escapeHtml(t('copyPage')) + '" aria-label="' + escapeHtml(t('copyPage')) + '" onclick="copyPageLink()">⧉</button></div></article>';
+        return '<article class="resource-card" data-id="' + escapeHtml(key) + '" style="--card-order:' + index + '"><div class="card-topline"><span class="resource-type">RESOURCE</span><button class="favorite-button ' + (isFavorite ? 'is-favorite' : '') + '" type="button" aria-label="' + escapeHtml(t('favorites')) + '" aria-pressed="' + isFavorite + '" onclick="toggleFavorite(' + JSON.stringify(key).replace(/</g,'\\u003c') + ')">' + (isFavorite ? '♥' : '♡') + '</button></div><h3>' + escapeHtml(r.title || 'Untitled') + '</h3><p>' + escapeHtml(r.description || '') + '</p><div class="card-footer">' + action + '<button class="copy-button" type="button" data-copy-page title="' + escapeHtml(t('copyPage')) + '" aria-label="' + escapeHtml(t('copyPage')) + '">⧉</button></div></article>';
       }).join('');
     }
     async function copyPageLink() {
@@ -208,7 +208,7 @@
       document.getElementById('user-email').textContent = userData.email || '';
       if (userData.is_admin) document.getElementById('nav-admin').classList.remove('hidden');
     }
-    document.getElementById('search-input').addEventListener('input', renderResources);
+    document.getElementById('resource-list').addEventListener('click', e => {\n      const favoriteButton = e.target.closest('[data-favorite-key]');\n      if (favoriteButton) toggleFavorite(favoriteButton.dataset.favoriteKey);\n      if (e.target.closest('[data-copy-page]')) copyPageLink();\n    });\n    document.getElementById('search-input').addEventListener('input', renderResources);
     document.getElementById('sort-select').addEventListener('change', renderResources);
     document.getElementById('favorites-filter').addEventListener('click', e => {
       showFavoritesOnly = !showFavoritesOnly;
