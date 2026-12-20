@@ -17,6 +17,7 @@ The old Turnstile secret was present in repository source. Treat it as compromis
 
 - Existing SHA-256 password hashes are upgraded to salted PBKDF2-SHA-256 automatically after the user's next successful login. No D1 schema migration is required.
 - New registrations are always ordinary users. The previous public email-address shortcut that assigned administrator status has been removed.
+- The public resources API no longer returns download URLs to anonymous visitors. Signed-in users receive URLs only with a valid signed session; guests receive a specific URL only after the server verifies a Turnstile token.
 - Existing D1 rows with `is_admin = 1` remain administrators. Confirm that the intended owner account already has this value before deploying.
 - If administrator access needs to be granted, do it manually in the Cloudflare D1 console for the exact trusted account, for example:
 
