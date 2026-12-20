@@ -54,10 +54,11 @@ export async function verifyPassword(password, stored) {
       const expected = fromBase64Url(parts[3]);
       const actual = await derivePasswordHash(password, salt, iterations);
       if (actual.length !== expected.length) return { valid: false, needsUpgrade: false };
-      const valid = await crypto.subtle.digest("SHA-256", actual).then(async digest => {
-        const expectedDigest = await crypto.subtle.digest("SHA-256", expected);
-        return toHex(new Uint8Array(digest)) === toHex(new Uint8Array(expectedDigest));
-      });
+      let difference = 0;
+      for (let index = 0; index < actual.length; index++) {
+        difference |= actual[index] ^ expected[index];
+      }
+      const valid = difference === 0;
       return { valid, needsUpgrade: valid && iterations < PASSWORD_ITERATIONS };
     } catch {
       return { valid: false, needsUpgrade: false };
