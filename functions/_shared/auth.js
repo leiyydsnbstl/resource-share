@@ -1,4 +1,4 @@
-const PASSWORD_ITERATIONS = 210000;
+const PASSWORD_ITERATIONS = 100000;
 const TOKEN_LIFETIME_MS = 12 * 60 * 60 * 1000;
 
 function toBase64Url(bytes) {
