@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>註冊 - 資源分享站</title>
   <link rel="stylesheet" href="/style.css?v=2">
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit" async defer></script>
 </head>
 <body>
   <nav class="navbar">
@@ -39,6 +40,10 @@
           <label>密碼</label>
           <input type="password" id="password" required placeholder="至少12位字符" autocomplete="new-password">
         </div>
+        <div class="form-group" style="margin-top:16px;">
+          <div id="turnstile-container" aria-label="Cloudflare 人機驗證"></div>
+          <p id="turnstile-status" role="status" style="font-size:0.85rem;color:var(--text-dim);margin-top:8px;">安全驗證載入中…</p>
+        </div>
         <button type="submit" class="btn btn-primary" style="width:100%;margin-top:8px;" id="submit-btn">
           <span id="btn-text">註冊</span>
         </button>
@@ -49,6 +54,33 @@
   <div id="toast" class="toast"></div>
 
   <script>
+    const TURNSTILE_SITE_KEY = '0x4AAAAAAEZGO-dw40Uj3PCI';
+    let turnstileReady = false;
+    let turnstileWidgetId = null;
+    let turnstileToken = '';
+
+    function onTurnstileLoad() {
+      if (typeof turnstile === 'undefined') return;
+      turnstileReady = true;
+      turnstileWidgetId = turnstile.render('#turnstile-container', {
+        sitekey: TURNSTILE_SITE_KEY,
+        theme: 'auto',
+        callback: (token) => {
+          turnstileToken = token;
+          document.getElementById('turnstile-status').textContent = '驗證完成';
+        },
+        'expired-callback': () => {
+          turnstileToken = '';
+          document.getElementById('turnstile-status').textContent = '驗證已過期，請重新完成驗證';
+        },
+        'error-callback': () => {
+          turnstileToken = '';
+          document.getElementById('turnstile-status').textContent = '驗證載入失敗，請重新整理頁面';
+        }
+      });
+      document.getElementById('turnstile-status').textContent = '請完成 Cloudflare 安全驗證';
+    }
+
     function showToast(msg, isError) {
       const t = document.getElementById('toast');
       t.textContent = msg;
@@ -68,6 +100,10 @@
         showToast('密碼至少12位', true);
         return;
       }
+      if (!turnstileReady || !turnstileToken) {
+        showToast('請先完成 Cloudflare 安全驗證', true);
+        return;
+      }
 
       btn.disabled = true;
       btnText.innerHTML = '<div class="spinner" style="width:18px;height:18px;border-width:2px;"></div>';
@@ -76,7 +112,7 @@
         const res = await fetch('/api/auth/register', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password })
+          body: JSON.stringify({ email, password, turnstileToken })
         });
 
         const data = await res.json();
@@ -85,9 +121,13 @@
           setTimeout(() => location.href = '/login.html', 800);
         } else {
           showToast(data.error || '註冊失敗', true);
+          turnstileToken = '';
+          if (turnstileWidgetId !== null && typeof turnstile !== 'undefined') turnstile.reset(turnstileWidgetId);
         }
       } catch (e) {
         showToast('網絡錯誤', true);
+        turnstileToken = '';
+        if (turnstileWidgetId !== null && typeof turnstile !== 'undefined') turnstile.reset(turnstileWidgetId);
       } finally {
         btn.disabled = false;
         btnText.textContent = '註冊';
