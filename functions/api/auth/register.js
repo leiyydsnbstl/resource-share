@@ -6,7 +6,7 @@ export async function onRequestPost({ request, env }) {
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const password = typeof body.password === "string" ? body.password : "";
 
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254 ||
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
         password.length < 12 || password.length > 1024) {
       return Response.json({ error: "請提供有效郵箱，密碼至少12位" }, { status: 400 });
     }
