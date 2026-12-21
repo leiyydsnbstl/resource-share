@@ -41,7 +41,7 @@
 
   <main class="container main-content">
     <section class="toolbar" aria-label="資源工具列">
-      <div class="search-wrap"><span class="search-icon">⌕</span><input id="search-input" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="搜尋資源名稱或描述…" autocomplete="off"><button id="clear-search" class="clear-search" type="button" aria-label="清除搜尋" title="清除搜尋" hidden>✕</button><kbd>⌘ K</kbd></div>
+      <div class="search-wrap"><span class="search-icon">⌕</span><input id="search-input" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="搜尋資源名稱或描述…" autocomplete="off"><button id="clear-search" class="clear-search" type="button" aria-label="清除搜尋" title="清除搜尋" hidden>✕</button><kbd id="search-kbd">⌘ K</kbd></div>
       <div class="toolbar-actions">
         <select id="sort-select" class="control-select" aria-label="排序"><option value="newest" data-i18n="sortNewest">最新加入</option><option value="title" data-i18n="sortTitle">名稱排序</option></select>
         <button id="favorites-filter" class="btn btn-outline" type="button" aria-pressed="false"><span>♡</span><span data-i18n="favorites">我的收藏</span></button>
@@ -64,9 +64,9 @@
     const userData = JSON.parse(localStorage.getItem('userData') || '{}');
     const favorites = new Set(JSON.parse(localStorage.getItem('resourceFavorites') || '[]').map(String));
     const translations = {
-      'zh-TW': {home:'首頁',login:'登入',register:'註冊',admin:'管理後台',logout:'登出',eyebrow:'COMMUNITY RESOURCE LIBRARY',heroTitle:'找到值得收藏的<br><span>好資源。</span>',heroText:'探索社群整理的工具、文件與數位資源，讓好內容更容易被發現。',resources:'項資源',languages:'種介面語言',discover:'持續探索',searchPlaceholder:'搜尋資源名稱或描述…',sortNewest:'最新加入',sortTitle:'名稱排序',favorites:'我的收藏',library:'THE LIBRARY',allResources:'全部資源',footer:'由社群分享，讓知識流動。',empty:'目前還沒有資源',emptyHint:'管理員正在整理內容，稍後再來看看。',noResults:'找不到符合條件的資源',noResultsHint:'試試其他關鍵字，或清除篩選條件。',download:'前往下載',getLink:'獲取下載連結',verifyLoading:'驗證組件載入中，請稍候',verifyFail:'驗證失敗，請重試',verifySuccess:'驗證成功！',networkError:'網路錯誤，請重試',copyPage:'複製分享頁面連結',copied:'頁面連結已複製',favoriteAdded:'已加入收藏',favoriteRemoved:'已取消收藏',loadFail:'載入失敗，請刷新重試',timeout:'驗證等待超時，請改用 Chrome 或其他瀏覽器重試',retry:'重新驗證'},
-      'zh-CN': {home:'首页',login:'登录',register:'注册',admin:'管理后台',logout:'退出',eyebrow:'COMMUNITY RESOURCE LIBRARY',heroTitle:'找到值得收藏的<br><span>好资源。</span>',heroText:'探索社区整理的工具、文档与数字资源，让优质内容更容易被发现。',resources:'项资源',languages:'种界面语言',discover:'持续探索',searchPlaceholder:'搜索资源名称或描述…',sortNewest:'最新加入',sortTitle:'名称排序',favorites:'我的收藏',library:'THE LIBRARY',allResources:'全部资源',footer:'由社区分享，让知识流动。',empty:'目前还没有资源',emptyHint:'管理员正在整理内容，稍后再来看看。',noResults:'找不到符合条件的资源',noResultsHint:'试试其他关键词，或清除筛选条件。',download:'前往下载',getLink:'获取下载链接',verifyLoading:'验证组件加载中，请稍候',verifyFail:'验证失败，请重试',verifySuccess:'验证成功！',networkError:'网络错误，请重试',copyPage:'复制分享页面链接',copied:'页面链接已复制',favoriteAdded:'已加入收藏',favoriteRemoved:'已取消收藏',loadFail:'加载失败，请刷新重试',timeout:'验证等待超时，请改用 Chrome 或其他浏览器重试',retry:'重新验证'},
-      'en-US': {home:'Home',login:'Log in',register:'Sign up',admin:'Admin',logout:'Log out',eyebrow:'COMMUNITY RESOURCE LIBRARY',heroTitle:'Discover resources<br><span>worth keeping.</span>',heroText:'Explore useful tools, documents and digital resources shared by the community.',resources:'resources',languages:'interface languages',discover:'always discovering',searchPlaceholder:'Search resources…',sortNewest:'Recently added',sortTitle:'Name A–Z',favorites:'Favorites',library:'THE LIBRARY',allResources:'All resources',footer:'Shared by the community. Knowledge in motion.',empty:'No resources yet',emptyHint:'Our admins are curating the library. Check back soon.',noResults:'No matching resources',noResultsHint:'Try another keyword or clear your filters.',download:'Open download',getLink:'Get download link',verifyLoading:'Verification is loading. Please wait.',verifyFail:'Verification failed. Please try again.',verifySuccess:'Verified successfully!',networkError:'Network error. Please try again.',copyPage:'Copy page link',copied:'Page link copied',favoriteAdded:'Added to favorites',favoriteRemoved:'Removed from favorites',loadFail:'Could not load resources. Refresh to retry.',timeout:'Verification timed out. Try Chrome or another browser.',retry:'Retry verification'}
+      'zh-TW': {home:'首頁',login:'登入',register:'註冊',admin:'管理後台',logout:'登出',eyebrow:'COMMUNITY RESOURCE LIBRARY',heroTitle:'找到值得收藏的<br><span>好資源。</span>',heroText:'探索社群整理的工具、文件與數位資源，讓好內容更容易被發現。',resources:'項資源',languages:'種介面語言',discover:'持續探索',searchPlaceholder:'搜尋資源名稱或描述…',sortNewest:'最新加入',sortTitle:'名稱排序',favorites:'我的收藏',library:'THE LIBRARY',allResources:'全部資源',footer:'由社群分享，讓知識流動。',empty:'目前還沒有資源',emptyHint:'管理員正在整理內容，稍後再來看看。',noResults:'找不到符合條件的資源',noResultsHint:'試試其他關鍵字，或清除篩選條件。',download:'前往下載',getLink:'獲取下載連結',verifyLoading:'驗證組件載入中，請稍候',verifyFail:'驗證失敗，請重試',verifySuccess:'驗證成功！',networkError:'網路錯誤，請重試',copyPage:'複製分享頁面連結',copied:'頁面連結已複製',favoriteAdded:'已加入收藏',favoriteRemoved:'已取消收藏',loadFail:'載入失敗，請刷新重試',retryLoad:'重新載入',timeout:'驗證等待超時，請改用 Chrome 或其他瀏覽器重試',retry:'重新驗證'},
+      'zh-CN': {home:'首页',login:'登录',register:'注册',admin:'管理后台',logout:'退出',eyebrow:'COMMUNITY RESOURCE LIBRARY',heroTitle:'找到值得收藏的<br><span>好资源。</span>',heroText:'探索社区整理的工具、文档与数字资源，让优质内容更容易被发现。',resources:'项资源',languages:'种界面语言',discover:'持续探索',searchPlaceholder:'搜索资源名称或描述…',sortNewest:'最新加入',sortTitle:'名称排序',favorites:'我的收藏',library:'THE LIBRARY',allResources:'全部资源',footer:'由社区分享，让知识流动。',empty:'目前还没有资源',emptyHint:'管理员正在整理内容，稍后再来看看。',noResults:'找不到符合条件的资源',noResultsHint:'试试其他关键词，或清除筛选条件。',download:'前往下载',getLink:'获取下载链接',verifyLoading:'验证组件加载中，请稍候',verifyFail:'验证失败，请重试',verifySuccess:'验证成功！',networkError:'网络错误，请重试',copyPage:'复制分享页面链接',copied:'页面链接已复制',favoriteAdded:'已加入收藏',favoriteRemoved:'已取消收藏',loadFail:'加载失败，请刷新重试',retryLoad:'重新加载',timeout:'验证等待超时，请改用 Chrome 或其他浏览器重试',retry:'重新验证'},
+      'en-US': {home:'Home',login:'Log in',register:'Sign up',admin:'Admin',logout:'Log out',eyebrow:'COMMUNITY RESOURCE LIBRARY',heroTitle:'Discover resources<br><span>worth keeping.</span>',heroText:'Explore useful tools, documents and digital resources shared by the community.',resources:'resources',languages:'interface languages',discover:'always discovering',searchPlaceholder:'Search resources…',sortNewest:'Recently added',sortTitle:'Name A–Z',favorites:'Favorites',library:'THE LIBRARY',allResources:'All resources',footer:'Shared by the community. Knowledge in motion.',empty:'No resources yet',emptyHint:'Our admins are curating the library. Check back soon.',noResults:'No matching resources',noResultsHint:'Try another keyword or clear your filters.',download:'Open download',getLink:'Get download link',verifyLoading:'Verification is loading. Please wait.',verifyFail:'Verification failed. Please try again.',verifySuccess:'Verified successfully!',networkError:'Network error. Please try again.',copyPage:'Copy page link',copied:'Page link copied',favoriteAdded:'Added to favorites',favoriteRemoved:'Removed from favorites',loadFail:'Could not load resources. Refresh to retry.',retryLoad:'Retry loading',timeout:'Verification timed out. Try Chrome or another browser.',retry:'Retry verification'}
     };
     let language = localStorage.getItem('siteLanguage') || 'zh-TW';
     const t = key => (translations[language] || translations['zh-TW'])[key] || key;
@@ -146,9 +146,10 @@
         resources = Array.isArray(data.resources) ? data.resources : [];
         renderResources();
       } catch (e) {
-        document.getElementById('resource-list').innerHTML = '<div class="empty-state"><h3>' + escapeHtml(t('loadFail')) + '</h3></div>';
+        document.getElementById('resource-list').innerHTML = '<div class="empty-state"><div class="empty-icon">✗</div><h3>' + escapeHtml(t('loadFail')) + '</h3><button class="btn btn-primary" type="button" onclick="retryLoadResources()" style="margin-top:14px">' + escapeHtml(t('retryLoad')) + ' ↻</button></div>';
       }
     }
+    function retryLoadResources() { loadResources(); }
     const verifyTimers = new Map(), turnstileWidgets = new Map();
     function clearVerifyTimer(id) { const timer = verifyTimers.get(id); if (timer) clearTimeout(timer); verifyTimers.delete(id); }
     function resetVerifyUI(id, message) {
@@ -274,6 +275,9 @@
     favBtn.setAttribute('aria-pressed', String(showFavoritesOnly));
     favBtn.classList.toggle('active', showFavoritesOnly);
     updateClearButton();
+
+    /* Show the right shortcut label for the platform (⌘ on Mac, Ctrl elsewhere). */
+    document.getElementById('search-kbd').textContent = /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent) ? '⌘ K' : 'Ctrl K';
 
     applyTheme(localStorage.getItem('siteTheme') || 'dark');
     applyLanguage();
