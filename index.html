@@ -55,6 +55,22 @@
   </main>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+  <!-- Resource detail modal: full description and quick actions for the opened card. -->
+  <div id="detail-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="detail-title" hidden>
+    <div class="modal-overlay" data-close-modal></div>
+    <div class="modal-card">
+      <button type="button" class="modal-close" data-close-modal aria-label="關閉" title="關閉">✕</button>
+      <span class="resource-type" id="detail-type">RESOURCE</span>
+      <h3 id="detail-title"></h3>
+      <p class="modal-description" id="detail-description"></p>
+      <p class="modal-meta" id="detail-meta"></p>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline favorite-button" id="detail-favorite" data-favorite-key="">♡</button>
+        <button type="button" class="btn btn-outline copy-button" data-copy-page title="複製分享頁面連結" aria-label="複製分享頁面連結">⧉</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const SITE_KEY = '0x4AAAAAAEZGO-dw40Uj3PCI';
     let turnstileReady = false;
@@ -64,9 +80,9 @@
     const userData = JSON.parse(localStorage.getItem('userData') || '{}');
     const favorites = new Set(JSON.parse(localStorage.getItem('resourceFavorites') || '[]').map(String));
     const translations = {
-      'zh-TW': {home:'首頁',login:'登入',register:'註冊',admin:'管理後台',logout:'登出',eyebrow:'COMMUNITY RESOURCE LIBRARY',heroTitle:'找到值得收藏的<br><span>好資源。</span>',heroText:'探索社群整理的工具、文件與數位資源，讓好內容更容易被發現。',resources:'項資源',languages:'種介面語言',discover:'持續探索',searchPlaceholder:'搜尋資源名稱或描述…',sortNewest:'最新加入',sortTitle:'名稱排序',favorites:'我的收藏',library:'THE LIBRARY',allResources:'全部資源',footer:'由社群分享，讓知識流動。',empty:'目前還沒有資源',emptyHint:'管理員正在整理內容，稍後再來看看。',noResults:'找不到符合條件的資源',noResultsHint:'試試其他關鍵字，或清除篩選條件。',download:'前往下載',getLink:'獲取下載連結',verifyLoading:'驗證組件載入中，請稍候',verifyFail:'驗證失敗，請重試',verifySuccess:'驗證成功！',networkError:'網路錯誤，請重試',copyPage:'複製分享頁面連結',copied:'頁面連結已複製',favoriteAdded:'已加入收藏',favoriteRemoved:'已取消收藏',loadFail:'載入失敗，請刷新重試',retryLoad:'重新載入',timeout:'驗證等待超時，請改用 Chrome 或其他瀏覽器重試',retry:'重新驗證'},
-      'zh-CN': {home:'首页',login:'登录',register:'注册',admin:'管理后台',logout:'退出',eyebrow:'COMMUNITY RESOURCE LIBRARY',heroTitle:'找到值得收藏的<br><span>好资源。</span>',heroText:'探索社区整理的工具、文档与数字资源，让优质内容更容易被发现。',resources:'项资源',languages:'种界面语言',discover:'持续探索',searchPlaceholder:'搜索资源名称或描述…',sortNewest:'最新加入',sortTitle:'名称排序',favorites:'我的收藏',library:'THE LIBRARY',allResources:'全部资源',footer:'由社区分享，让知识流动。',empty:'目前还没有资源',emptyHint:'管理员正在整理内容，稍后再来看看。',noResults:'找不到符合条件的资源',noResultsHint:'试试其他关键词，或清除筛选条件。',download:'前往下载',getLink:'获取下载链接',verifyLoading:'验证组件加载中，请稍候',verifyFail:'验证失败，请重试',verifySuccess:'验证成功！',networkError:'网络错误，请重试',copyPage:'复制分享页面链接',copied:'页面链接已复制',favoriteAdded:'已加入收藏',favoriteRemoved:'已取消收藏',loadFail:'加载失败，请刷新重试',retryLoad:'重新加载',timeout:'验证等待超时，请改用 Chrome 或其他浏览器重试',retry:'重新验证'},
-      'en-US': {home:'Home',login:'Log in',register:'Sign up',admin:'Admin',logout:'Log out',eyebrow:'COMMUNITY RESOURCE LIBRARY',heroTitle:'Discover resources<br><span>worth keeping.</span>',heroText:'Explore useful tools, documents and digital resources shared by the community.',resources:'resources',languages:'interface languages',discover:'always discovering',searchPlaceholder:'Search resources…',sortNewest:'Recently added',sortTitle:'Name A–Z',favorites:'Favorites',library:'THE LIBRARY',allResources:'All resources',footer:'Shared by the community. Knowledge in motion.',empty:'No resources yet',emptyHint:'Our admins are curating the library. Check back soon.',noResults:'No matching resources',noResultsHint:'Try another keyword or clear your filters.',download:'Open download',getLink:'Get download link',verifyLoading:'Verification is loading. Please wait.',verifyFail:'Verification failed. Please try again.',verifySuccess:'Verified successfully!',networkError:'Network error. Please try again.',copyPage:'Copy page link',copied:'Page link copied',favoriteAdded:'Added to favorites',favoriteRemoved:'Removed from favorites',loadFail:'Could not load resources. Refresh to retry.',retryLoad:'Retry loading',timeout:'Verification timed out. Try Chrome or another browser.',retry:'Retry verification'}
+      'zh-TW': {home:'首頁',login:'登入',register:'註冊',admin:'管理後台',logout:'登出',eyebrow:'COMMUNITY RESOURCE LIBRARY',heroTitle:'找到值得收藏的<br><span>好資源。</span>',heroText:'探索社群整理的工具、文件與數位資源，讓好內容更容易被發現。',resources:'項資源',languages:'種介面語言',discover:'持續探索',searchPlaceholder:'搜尋資源名稱或描述…',sortNewest:'最新加入',sortTitle:'名稱排序',favorites:'我的收藏',library:'THE LIBRARY',allResources:'全部資源',footer:'由社群分享，讓知識流動。',empty:'目前還沒有資源',emptyHint:'管理員正在整理內容，稍後再來看看。',noResults:'找不到符合條件的資源',noResultsHint:'試試其他關鍵字，或清除篩選條件。',download:'前往下載',getLink:'獲取下載連結',verifyLoading:'驗證組件載入中，請稍候',verifyFail:'驗證失敗，請重試',verifySuccess:'驗證成功！',networkError:'網路錯誤，請重試',copyPage:'複製分享頁面連結',copied:'頁面連結已複製',favoriteAdded:'已加入收藏',favoriteRemoved:'已取消收藏',loadFail:'載入失敗，請刷新重試',retryLoad:'重新載入',timeout:'驗證等待超時，請改用 Chrome 或其他瀏覽器重試',retry:'重新驗證',details:'查看詳情',close:'關閉',favorite:'收藏',copiedLink:'連結已複製'},
+      'zh-CN': {home:'首页',login:'登录',register:'注册',admin:'管理后台',logout:'退出',eyebrow:'COMMUNITY RESOURCE LIBRARY',heroTitle:'找到值得收藏的<br><span>好资源。</span>',heroText:'探索社区整理的工具、文档与数字资源，让优质内容更容易被发现。',resources:'项资源',languages:'种界面语言',discover:'持续探索',searchPlaceholder:'搜索资源名称或描述…',sortNewest:'最新加入',sortTitle:'名称排序',favorites:'我的收藏',library:'THE LIBRARY',allResources:'全部资源',footer:'由社区分享，让知识流动。',empty:'目前还没有资源',emptyHint:'管理员正在整理内容，稍后再来看看。',noResults:'找不到符合条件的资源',noResultsHint:'试试其他关键词，或清除筛选条件。',download:'前往下载',getLink:'获取下载链接',verifyLoading:'验证组件加载中，请稍候',verifyFail:'验证失败，请重试',verifySuccess:'验证成功！',networkError:'网络错误，请重试',copyPage:'复制分享页面链接',copied:'页面链接已复制',favoriteAdded:'已加入收藏',favoriteRemoved:'已取消收藏',loadFail:'加载失败，请刷新重试',retryLoad:'重新加载',timeout:'验证等待超时，请改用 Chrome 或其他浏览器重试',retry:'重新验证',details:'查看详情',close:'关闭',favorite:'收藏',copiedLink:'链接已复制'},
+      'en-US': {home:'Home',login:'Log in',register:'Sign up',admin:'Admin',logout:'Log out',eyebrow:'COMMUNITY RESOURCE LIBRARY',heroTitle:'Discover resources<br><span>worth keeping.</span>',heroText:'Explore useful tools, documents and digital resources shared by the community.',resources:'resources',languages:'interface languages',discover:'always discovering',searchPlaceholder:'Search resources…',sortNewest:'Recently added',sortTitle:'Name A–Z',favorites:'Favorites',library:'THE LIBRARY',allResources:'All resources',footer:'Shared by the community. Knowledge in motion.',empty:'No resources yet',emptyHint:'Our admins are curating the library. Check back soon.',noResults:'No matching resources',noResultsHint:'Try another keyword or clear your filters.',download:'Open download',getLink:'Get download link',verifyLoading:'Verification is loading. Please wait.',verifyFail:'Verification failed. Please try again.',verifySuccess:'Verified successfully!',networkError:'Network error. Please try again.',copyPage:'Copy page link',copied:'Page link copied',favoriteAdded:'Added to favorites',favoriteRemoved:'Removed from favorites',loadFail:'Could not load resources. Refresh to retry.',retryLoad:'Retry loading',timeout:'Verification timed out. Try Chrome or another browser.',retry:'Retry verification',details:'View details',close:'Close',favorite:'Favorite',copiedLink:'Link copied'}
     };
     let language = localStorage.getItem('siteLanguage') || 'zh-TW';
     const t = key => (translations[language] || translations['zh-TW'])[key] || key;
@@ -105,6 +121,16 @@
       else { favorites.add(key); showToast(t('favoriteAdded')); }
       localStorage.setItem('resourceFavorites', JSON.stringify([...favorites]));
       renderResources();
+      syncDetailFavorite();
+    }
+    function syncDetailFavorite() {
+      const btn = document.getElementById('detail-favorite');
+      if (!btn || !btn.dataset.favoriteKey) return;
+      const key = btn.dataset.favoriteKey;
+      const isFavorite = favorites.has(key);
+      btn.classList.toggle('is-favorite', isFavorite);
+      btn.setAttribute('aria-pressed', String(isFavorite));
+      btn.textContent = (isFavorite ? '♥' : '♡') + ' ' + t('favorite');
     }
     function renderResources() {
       const container = document.getElementById('resource-list');
@@ -131,11 +157,15 @@
         const action = r.link && safeLink !== '#'
           ? '<a href="' + escapeHtml(safeLink) + '" target="_blank" rel="noopener noreferrer" class="btn btn-success">' + escapeHtml(t('download')) + ' ↗</a>'
           : '<div id="action-' + escapeHtml(r.id) + '"><button class="btn btn-primary" onclick="startVerify(' + Number(r.id) + ')">' + escapeHtml(t('getLink')) + ' →</button></div><div id="turnstile-wrap-' + escapeHtml(r.id) + '" class="turnstile-wrap hidden"></div><div id="link-wrap-' + escapeHtml(r.id) + '" class="hidden link-result"><a href="#" id="download-link-' + escapeHtml(r.id) + '" target="_blank" rel="noopener noreferrer" class="btn btn-success">' + escapeHtml(t('download')) + ' ↗</a></div>';
-        return '<article class="resource-card" data-id="' + escapeHtml(key) + '" style="--card-order:' + index + '"><div class="card-topline"><span class="resource-type">RESOURCE</span><button class="favorite-button ' + (isFavorite ? 'is-favorite' : '') + '" type="button" aria-label="' + escapeHtml(t('favorites')) + '" aria-pressed="' + isFavorite + '" data-favorite-key="' + escapeHtml(key) + '">' + (isFavorite ? '♥' : '♡') + '</button></div><h3>' + escapeHtml(r.title || 'Untitled') + '</h3><p>' + escapeHtml(r.description || '') + '</p><div class="card-footer">' + action + '<button class="copy-button" type="button" data-copy-page title="' + escapeHtml(t('copyPage')) + '" aria-label="' + escapeHtml(t('copyPage')) + '">⧉</button></div></article>';
+        return '<article class="resource-card" data-id="' + escapeHtml(key) + '" tabindex="0" role="button" aria-label="' + escapeHtml(t('details')) + ': ' + escapeHtml(r.title || 'Untitled') + '" style="--card-order:' + index + '"><div class="card-topline"><span class="resource-type">RESOURCE</span><button class="favorite-button ' + (isFavorite ? 'is-favorite' : '') + '" type="button" aria-label="' + escapeHtml(t('favorites')) + '" aria-pressed="' + isFavorite + '" data-favorite-key="' + escapeHtml(key) + '">' + (isFavorite ? '♥' : '♡') + '</button></div><h3>' + escapeHtml(r.title || 'Untitled') + '</h3><p>' + escapeHtml(r.description || '') + '</p><div class="card-footer">' + action + '<button class="copy-button" type="button" data-copy-page title="' + escapeHtml(t('copyPage')) + '" aria-label="' + escapeHtml(t('copyPage')) + '">⧉</button></div><span class="card-click-hint">' + escapeHtml(t('details')) + ' ↵</span></article>';
       }).join('');
     }
     async function copyPageLink() {
       try { await navigator.clipboard.writeText(location.href); showToast(t('copied')); }
+      catch { showToast(t('copyPage'), true); }
+    }
+    async function copyResourceLink(link) {
+      try { await navigator.clipboard.writeText(link); showToast(t('copiedLink')); }
       catch { showToast(t('copyPage'), true); }
     }
     async function loadResources() {
@@ -225,6 +255,42 @@
       syncUrlState();
     }
 
+    /* Resource detail modal. */
+    let detailResource = null;
+    let lastFocusedElement = null;
+    function findResourceByKey(key) {
+      return resources.find(r => resourceKey(r) === String(key)) || null;
+    }
+    function openDetail(key) {
+      const resource = findResourceByKey(key);
+      if (!resource) return;
+      detailResource = resource;
+      lastFocusedElement = document.activeElement;
+      const modal = document.getElementById('detail-modal');
+      document.getElementById('detail-type').textContent = 'RESOURCE';
+      document.getElementById('detail-title').textContent = resource.title || 'Untitled';
+      document.getElementById('detail-description').textContent = resource.description || '';
+      const safeLink = resource.link ? safeResourceUrl(resource.link) : '#';
+      document.getElementById('detail-meta').textContent = safeLink !== '#' ? safeLink : '';
+      const favBtn = document.getElementById('detail-favorite');
+      favBtn.dataset.favoriteKey = resourceKey(resource);
+      favBtn.setAttribute('aria-label', t('favorite'));
+      syncDetailFavorite();
+      modal.classList.remove('hidden');
+      modal.removeAttribute('hidden');
+      const closeBtn = modal.querySelector('.modal-close');
+      if (closeBtn) closeBtn.focus();
+    }
+    function closeDetail() {
+      const modal = document.getElementById('detail-modal');
+      modal.classList.add('hidden');
+      modal.setAttribute('hidden', '');
+      document.getElementById('detail-favorite').dataset.favoriteKey = '';
+      detailResource = null;
+      if (lastFocusedElement && typeof lastFocusedElement.focus === 'function') lastFocusedElement.focus();
+      lastFocusedElement = null;
+    }
+
     if (token) {
       document.getElementById('nav-login').classList.add('hidden');
       document.getElementById('nav-register').classList.add('hidden');
@@ -234,8 +300,15 @@
     }
     document.getElementById('resource-list').addEventListener('click', e => {
       const favoriteButton = e.target.closest('[data-favorite-key]');
-      if (favoriteButton) toggleFavorite(favoriteButton.dataset.favoriteKey);
-      if (e.target.closest('[data-copy-page]')) copyPageLink();
+      if (favoriteButton) { e.stopPropagation(); toggleFavorite(favoriteButton.dataset.favoriteKey); return; }
+      if (e.target.closest('[data-copy-page]')) { e.stopPropagation(); copyPageLink(); return; }
+      const card = e.target.closest('article.resource-card');
+      if (card) openDetail(card.dataset.id);
+    });
+    document.getElementById('resource-list').addEventListener('keydown', e => {
+      const card = e.target.closest('article.resource-card');
+      if (!card) return;
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(card.dataset.id); }
     });
     document.getElementById('search-input').addEventListener('input', () => {
       updateClearButton();
@@ -261,6 +334,22 @@
     document.addEventListener('keydown', e => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); document.getElementById('search-input').focus(); }
       if (e.key === 'Escape' && document.getElementById('search-input').value.trim()) { clearSearch(); }
+      if (e.key === 'Escape') {
+        const modal = document.getElementById('detail-modal');
+        if (!modal.hasAttribute('hidden')) { e.preventDefault(); closeDetail(); }
+      }
+    });
+
+    /* Modal interactions: overlay/close, favorite inside modal, copy actions. */
+    document.getElementById('detail-modal').addEventListener('click', e => {
+      if (e.target.closest('[data-close-modal]') && !e.target.closest('.modal-card')) { closeDetail(); return; }
+      if (e.target.closest('.modal-close') || e.target.closest('[data-close-modal]')) { closeDetail(); return; }
+      const favBtn = e.target.closest('#detail-favorite');
+      if (favBtn && favBtn.dataset.favoriteKey) { toggleFavorite(favBtn.dataset.favoriteKey); return; }
+      if (e.target.closest('[data-copy-page]')) { copyPageLink(); return; }
+    });
+    document.getElementById('detail-modal').addEventListener('keydown', e => {
+      if (e.key === 'Escape') { e.preventDefault(); closeDetail(); }
     });
 
     /* Restore view state from the URL query string before first render. */
