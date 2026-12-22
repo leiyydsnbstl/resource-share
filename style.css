@@ -56,6 +56,9 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;bac
 .resource-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding-bottom:56px}
 .resource-card{position:relative;display:flex;flex-direction:column;min-height:224px;padding:22px;border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:0 8px 30px rgba(0,0,0,.06);animation:card-in .35s both;animation-delay:calc(var(--card-order,0)*35ms);transition:transform .2s,border-color .2s,box-shadow .2s}
 .resource-card:hover{transform:translateY(-4px);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));box-shadow:var(--shadow)}
+.resource-card:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.resource-card .card-click-hint{position:absolute;right:12px;bottom:10px;color:var(--muted);font-size:.66rem;opacity:0;transition:opacity .2s}
+.resource-card:hover .card-click-hint{opacity:.8}
 @keyframes card-in{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
 .card-topline{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
 .resource-type{color:var(--accent);font-size:.64rem;font-weight:800;letter-spacing:.14em}
@@ -96,6 +99,24 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;bac
 .hidden{display:none!important}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 button:disabled{opacity:.6;cursor:not-allowed}
+
+/* Resource detail modal */
+.modal{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:20px}
+.modal[hidden]{display:none!important}
+.modal-overlay{position:absolute;inset:0;background:rgba(5,10,25,.55);backdrop-filter:blur(4px)}
+:root[data-theme="light"] .modal-overlay{background:rgba(20,30,60,.35)}
+.modal-card{position:relative;width:min(560px,100%);max-height:80vh;overflow:auto;padding:34px;border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:var(--shadow);animation:card-in .25s both}
+.modal-close{position:absolute;top:14px;right:14px;display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--muted);font-size:1rem;cursor:pointer;transition:.2s}
+.modal-close:hover{color:var(--text);border-color:var(--accent)}
+.modal-card .resource-type{display:inline-block;margin-bottom:14px}
+.modal-card h3{font-size:1.45rem;line-height:1.35;letter-spacing:-.03em;overflow-wrap:anywhere}
+.modal-description{margin-top:16px;color:var(--muted);font-size:.98rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.modal-meta{margin-top:14px;color:var(--muted);font-size:.78rem}
+.modal-footer{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.modal-footer .btn{flex:1;min-width:140px}
+.modal-footer .favorite-button.is-favorite{color:#f06c92;border-color:rgba(240,108,146,.3);background:rgba(240,108,146,.09)}
+@media(max-width:640px){.modal-card{padding:24px}.modal-footer .btn{min-width:110px}}
+
 @media(max-width:900px){.resource-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{padding:72px 0 60px}}
 @media(max-width:640px){.container{width:min(100% - 28px,1120px)}.nav-inner{height:auto;min-height:64px;flex-wrap:wrap;padding-block:10px}.nav-actions{gap:4px;flex-wrap:wrap;justify-content:flex-end}.nav-actions>a{padding:7px 8px;font-size:.78rem}.logo{font-size:1rem}.logo-mark{width:30px;height:30px}.language-select{max-width:92px;padding-inline:7px}.icon-button{width:34px;height:34px}.hero{padding:58px 0 48px}.hero h1{font-size:clamp(2.45rem,12vw,3.8rem)}.hero p{font-size:.96rem}.hero-stats{gap:20px}.hero-stats strong{font-size:1.15rem}.hero-stats span{font-size:.7rem}.toolbar{align-items:stretch;flex-direction:column;padding:10px}.search-wrap{min-height:40px}.toolbar-actions{display:grid;grid-template-columns:1fr 1fr}.toolbar-actions .control-select,.toolbar-actions .btn{width:100%}.resource-grid{grid-template-columns:1fr;gap:12px}.resource-card{min-height:200px;padding:19px}.section-heading{margin-top:32px}.site-footer{flex-direction:column;gap:4px}.user-info{font-size:.72rem}.user-info #user-email{max-width:100px;overflow:hidden;text-overflow:ellipsis}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
