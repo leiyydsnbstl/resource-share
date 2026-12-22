@@ -66,6 +66,7 @@
       <p class="modal-meta" id="detail-meta"></p>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline favorite-button" id="detail-favorite" data-favorite-key="">♡</button>
+        <a id="detail-open" class="btn btn-success hidden" target="_blank" rel="noopener noreferrer" aria-label="前往下載" hidden>前往 ↗</a>
         <button type="button" class="btn btn-outline copy-button" data-copy-page title="複製分享頁面連結" aria-label="複製分享頁面連結">⧉</button>
       </div>
     </div>
@@ -258,8 +259,22 @@
     /* Resource detail modal. */
     let detailResource = null;
     let lastFocusedElement = null;
+    let focusTrapHandler = null;
     function findResourceByKey(key) {
       return resources.find(r => resourceKey(r) === String(key)) || null;
+    }
+    function modalFocusables() {
+      const card = document.querySelector('#detail-modal .modal-card');
+      if (!card) return [];
+      return Array.from(card.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')).filter(el => !el.hasAttribute('hidden') && el.getAttribute('aria-hidden') !== 'true');
+    }
+    function trapTab(e) {
+      if (e.key !== 'Tab') return;
+      const focusables = modalFocusables();
+      if (!focusables.length) return;
+      const first = focusables[0], last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     }
     function openDetail(key) {
       const resource = findResourceByKey(key);
@@ -272,6 +287,9 @@
       document.getElementById('detail-description').textContent = resource.description || '';
       const safeLink = resource.link ? safeResourceUrl(resource.link) : '#';
       document.getElementById('detail-meta').textContent = safeLink !== '#' ? safeLink : '';
+      const openBtn = document.getElementById('detail-open');
+      if (safeLink !== '#') { openBtn.href = safeLink; openBtn.classList.remove('hidden'); openBtn.removeAttribute('hidden'); openBtn.textContent = t('download') + ' ↗'; }
+      else { openBtn.classList.add('hidden'); openBtn.setAttribute('hidden', ''); openBtn.href = '#'; }
       const favBtn = document.getElementById('detail-favorite');
       favBtn.dataset.favoriteKey = resourceKey(resource);
       favBtn.setAttribute('aria-label', t('favorite'));
@@ -280,6 +298,11 @@
       modal.removeAttribute('hidden');
       const closeBtn = modal.querySelector('.modal-close');
       if (closeBtn) closeBtn.focus();
+      const card = modal.querySelector('.modal-card');
+      if (card && !focusTrapHandler) {
+        focusTrapHandler = trapTab;
+        card.addEventListener('keydown', focusTrapHandler);
+      }
     }
     function closeDetail() {
       const modal = document.getElementById('detail-modal');
@@ -287,6 +310,8 @@
       modal.setAttribute('hidden', '');
       document.getElementById('detail-favorite').dataset.favoriteKey = '';
       detailResource = null;
+      const card = modal.querySelector('.modal-card');
+      if (card && focusTrapHandler) { card.removeEventListener('keydown', focusTrapHandler); focusTrapHandler = null; }
       if (lastFocusedElement && typeof lastFocusedElement.focus === 'function') lastFocusedElement.focus();
       lastFocusedElement = null;
     }
@@ -309,6 +334,13 @@
       const card = e.target.closest('article.resource-card');
       if (!card) return;
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(card.dataset.id); }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const cards = Array.from(document.querySelectorAll('#resource-list article.resource-card'));
+        const index = cards.indexOf(card);
+        const target = e.key === 'ArrowDown' ? cards[index + 1] : cards[index - 1];
+        if (target) target.focus();
+      }
     });
     document.getElementById('search-input').addEventListener('input', () => {
       updateClearButton();
