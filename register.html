@@ -42,6 +42,14 @@
           <div class="password-meter" id="password-meter" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
           <p class="password-hint" id="password-hint" role="status"></p>
         </div>
+        <div class="form-group">
+          <label>確認密碼</label>
+          <div class="password-field">
+            <input type="password" id="password-confirm" required placeholder="再次輸入密碼" autocomplete="new-password" minlength="12">
+            <button type="button" class="password-toggle" aria-pressed="false" aria-label="顯示密碼" title="顯示密碼">👁</button>
+          </div>
+          <p class="password-hint" id="password-confirm-hint" role="status"></p>
+        </div>
         <div class="form-group" style="margin-top:16px;">
           <div id="hcaptcha-container" aria-label="hCaptcha 人機驗證"></div>
           <p id="hcaptcha-status" role="status" style="font-size:0.85rem;color:var(--text-dim);margin-top:8px;">hCaptcha 載入中…</p>
@@ -146,6 +154,18 @@
 
     document.getElementById('password').addEventListener('input', (e) => updateStrengthMeter(e.target.value));
 
+    /* Confirm-password match feedback: live hint while typing, cleared on submit. */
+    function updateConfirmHint() {
+      const password = document.getElementById('password').value;
+      const confirm = document.getElementById('password-confirm').value;
+      const hint = document.getElementById('password-confirm-hint');
+      if (!confirm) { hint.textContent = ''; return; }
+      hint.textContent = password === confirm ? '兩次密碼一致 ✓' : '兩次密碼不一致';
+      hint.style.color = password === confirm ? 'var(--green)' : '#f0a070';
+    }
+    document.getElementById('password-confirm').addEventListener('input', updateConfirmHint);
+    document.getElementById('password').addEventListener('input', updateConfirmHint);
+
     /* Password visibility toggle shared by auth pages. */
     function setupPasswordToggle(inputId, button) {
       const input = document.getElementById(inputId);
@@ -163,7 +183,8 @@
       });
       sync();
     }
-    setupPasswordToggle('password', document.querySelector('.password-toggle'));
+    setupPasswordToggle('password', document.querySelectorAll('.password-toggle')[0]);
+    setupPasswordToggle('password-confirm', document.querySelectorAll('.password-toggle')[1]);
 
     document.getElementById('register-form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -171,6 +192,7 @@
       const btnText = document.getElementById('btn-text');
       const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
+      const confirm = document.getElementById('password-confirm').value;
 
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         showToast('請輸入有效的郵箱地址', true);
@@ -178,6 +200,10 @@
       }
       if (password.length < 12) {
         showToast('密碼至少12位', true);
+        return;
+      }
+      if (password !== confirm) {
+        showToast('兩次密碼不一致', true);
         return;
       }
       if (!hcaptchaReady || !hcaptchaToken) {
