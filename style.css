@@ -147,3 +147,12 @@ button:disabled{opacity:.6;cursor:not-allowed}
 /* Auth pages: caps-lock warning hint */
 .capslock-hint{color:#f0a070}
 .capslock-hint[hidden]{display:none!important}
+
+/* Auth pages: inline email validation hint */
+.field-hint{font-size:.78rem;margin-top:6px;min-height:1.2em;color:var(--muted)}
+.field-hint.ok{color:var(--green)}
+.field-hint.error{color:#f0a070}
+input.input-error{border-color:#f0a070}
+input.input-error:focus{border-color:#f0a070;box-shadow:0 0 0 3px rgba(240,160,112,.18)}
+input.input-ok{border-color:var(--green)}
+input.input-ok:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(53,201,154,.18)}
