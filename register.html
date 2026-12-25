@@ -41,6 +41,7 @@
           </div>
           <div class="password-meter" id="password-meter" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
           <p class="password-hint" id="password-hint" role="status"></p>
+          <p class="password-hint capslock-hint" id="caps-hint" role="status" hidden>大寫鎖定已開啟，密碼可能輸入錯誤</p>
         </div>
         <div class="form-group">
           <label>確認密碼</label>
@@ -49,6 +50,7 @@
             <button type="button" class="password-toggle" aria-pressed="false" aria-label="顯示密碼" title="顯示密碼">👁</button>
           </div>
           <p class="password-hint" id="password-confirm-hint" role="status"></p>
+          <p class="password-hint capslock-hint" id="caps-confirm-hint" role="status" hidden>大寫鎖定已開啟，密碼可能輸入錯誤</p>
         </div>
         <div class="form-group" style="margin-top:16px;">
           <div id="hcaptcha-container" aria-label="hCaptcha 人機驗證"></div>
@@ -185,6 +187,22 @@
     }
     setupPasswordToggle('password', document.querySelectorAll('.password-toggle')[0]);
     setupPasswordToggle('password-confirm', document.querySelectorAll('.password-toggle')[1]);
+
+    /* Caps-lock warning: live hint while typing in each password field. */
+    function setupCapsLockWarning(inputId, hintId) {
+      const input = document.getElementById(inputId);
+      const hint = document.getElementById(hintId);
+      if (!input || !hint) return;
+      function update(e) {
+        const on = e && typeof e.getModifierState === 'function' ? e.getModifierState('CapsLock') : false;
+        hint.hidden = !on;
+      }
+      input.addEventListener('keydown', update);
+      input.addEventListener('keyup', update);
+      input.addEventListener('click', () => { hint.hidden = true; });
+    }
+    setupCapsLockWarning('password', 'caps-hint');
+    setupCapsLockWarning('password-confirm', 'caps-confirm-hint');
 
     document.getElementById('register-form').addEventListener('submit', async (e) => {
       e.preventDefault();

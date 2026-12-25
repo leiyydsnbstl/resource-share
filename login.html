@@ -38,6 +38,7 @@
             <input type="password" id="password" required placeholder="輸入密碼" autocomplete="current-password">
             <button type="button" class="password-toggle" aria-pressed="false" aria-label="顯示密碼" title="顯示密碼">👁</button>
           </div>
+          <p class="password-hint capslock-hint" id="caps-hint" role="status" hidden>大寫鎖定已開啟，密碼可能輸入錯誤</p>
         </div>
         <button type="submit" class="btn btn-primary" style="width:100%;margin-top:8px;" id="submit-btn">
           <span id="btn-text">登錄</span>
@@ -87,6 +88,21 @@
       sync();
     }
     setupPasswordToggle('password', document.querySelector('.password-toggle'));
+
+    /* Caps-lock warning: live hint while typing in the password field. */
+    function setupCapsLockWarning(inputId, hintId) {
+      const input = document.getElementById(inputId);
+      const hint = document.getElementById(hintId);
+      if (!input || !hint) return;
+      function update(e) {
+        const on = e && typeof e.getModifierState === 'function' ? e.getModifierState('CapsLock') : false;
+        hint.hidden = !on;
+      }
+      input.addEventListener('keydown', update);
+      input.addEventListener('keyup', update);
+      input.addEventListener('click', () => { hint.hidden = true; });
+    }
+    setupCapsLockWarning('password', 'caps-hint');
 
     document.getElementById('login-form').addEventListener('submit', async (e) => {
       e.preventDefault();

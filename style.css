@@ -143,3 +143,7 @@ button:disabled{opacity:.6;cursor:not-allowed}
 .auth-sub{color:var(--text-dim);font-size:.85rem;margin-top:14px;text-align:center}
 .auth-sub a{color:var(--accent);text-decoration:none}
 .auth-sub a:hover{text-decoration:underline}
+
+/* Auth pages: caps-lock warning hint */
+.capslock-hint{color:#f0a070}
+.capslock-hint[hidden]{display:none!important}
