@@ -29,13 +29,14 @@
 
       <form id="login-form">
         <div class="form-group">
-          <label>郵箱</label>
-          <input type="email" id="email" required placeholder="your@email.com" autocomplete="email">
+          <label for="email">郵箱</label>
+          <input type="email" id="email" required placeholder="your@email.com" autocomplete="email" aria-describedby="email-hint">
+          <p class="field-hint" id="email-hint" role="status"></p>
         </div>
         <div class="form-group">
-          <label>密碼</label>
+          <label for="password">密碼</label>
           <div class="password-field">
-            <input type="password" id="password" required placeholder="輸入密碼" autocomplete="current-password">
+            <input type="password" id="password" required placeholder="輸入密碼" autocomplete="current-password" aria-describedby="caps-hint">
             <button type="button" class="password-toggle" aria-pressed="false" aria-label="顯示密碼" title="顯示密碼">👁</button>
           </div>
           <p class="password-hint capslock-hint" id="caps-hint" role="status" hidden>大寫鎖定已開啟，密碼可能輸入錯誤</p>
@@ -104,6 +105,31 @@
     }
     setupCapsLockWarning('password', 'caps-hint');
 
+    /* Live email validation: inline hint while typing or leaving the field. */
+    function validateEmail(value) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+    }
+    function updateEmailHint() {
+      const input = document.getElementById('email');
+      const hint = document.getElementById('email-hint');
+      if (!input || !hint) return;
+      const value = input.value.trim();
+      if (!value) {
+        hint.textContent = '';
+        hint.className = 'field-hint';
+        input.classList.remove('input-error', 'input-ok');
+        return;
+      }
+      const ok = validateEmail(value);
+      hint.textContent = ok ? '郵箱格式正確 ✓' : '請輸入有效的郵箱地址';
+      hint.className = 'field-hint ' + (ok ? 'ok' : 'error');
+      input.classList.remove('input-error', 'input-ok');
+      input.classList.add(ok ? 'input-ok' : 'input-error');
+    }
+    const emailInput = document.getElementById('email');
+    emailInput.addEventListener('input', updateEmailHint);
+    emailInput.addEventListener('blur', updateEmailHint);
+
     document.getElementById('login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('submit-btn');
@@ -111,7 +137,7 @@
       const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
 
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      if (!validateEmail(email)) {
         showToast('請輸入有效的郵箱地址', true);
         return;
       }
