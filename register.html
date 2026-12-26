@@ -200,12 +200,30 @@
       return score;
     }
 
+    /* Live border feedback on the password field: red while it contains the email
+       local part, green once it is long and strong enough, neutral otherwise. */
+    function updatePasswordBorder() {
+      const input = document.getElementById('password');
+      if (!input) return;
+      const password = input.value;
+      const email = document.getElementById('email').value;
+      input.classList.remove('input-error', 'input-ok');
+      if (!password) return;
+      if (passwordContainsEmail(password, email)) {
+        input.classList.add('input-error');
+        return;
+      }
+      if (password.length >= 12 && evaluateStrength(password) >= 3) {
+        input.classList.add('input-ok');
+      }
+    }
+
     function updateStrengthMeter(password) {
       const meter = document.getElementById('password-meter');
       const hint = document.getElementById('password-hint');
       const segments = meter.querySelectorAll('span');
       segments.forEach(s => { s.className = ''; });
-      if (!password) { hint.textContent = ''; return; }
+      if (!password) { hint.textContent = ''; updatePasswordBorder(); return; }
       const score = evaluateStrength(password);
       segments.forEach((s, i) => {
         if (i < score) {
@@ -215,6 +233,7 @@
         }
       });
       hint.textContent = t('strength') + t('strengthLabels')[score];
+      updatePasswordBorder();
     }
 
     document.getElementById('password').addEventListener('input', (e) => updateStrengthMeter(e.target.value));
@@ -224,10 +243,13 @@
       const password = document.getElementById('password').value;
       const confirm = document.getElementById('password-confirm').value;
       const hint = document.getElementById('password-confirm-hint');
+      const input = document.getElementById('password-confirm');
+      if (input) input.classList.remove('input-error', 'input-ok');
       if (!confirm) { hint.textContent = ''; return; }
       const match = password === confirm;
       hint.textContent = match ? t('confirmMatch') : t('confirmDiff');
       hint.style.color = match ? 'var(--green)' : '#f0a070';
+      if (input) input.classList.add(match ? 'input-ok' : 'input-error');
     }
     document.getElementById('password-confirm').addEventListener('input', updateConfirmHint);
     document.getElementById('password').addEventListener('input', updateConfirmHint);
@@ -300,6 +322,7 @@
       hint.className = 'field-hint ' + (ok ? 'ok' : 'error');
       input.classList.remove('input-error', 'input-ok');
       input.classList.add(ok ? 'input-ok' : 'input-error');
+      updatePasswordBorder();
     }
     const emailInput = document.getElementById('email');
     emailInput.addEventListener('input', updateEmailHint);
@@ -322,10 +345,11 @@
       const email = document.getElementById('email').value;
       const hint = document.getElementById('password-email-hint');
       if (!hint) return;
-      if (!password || !email) { hint.textContent = ''; hint.className = 'password-hint'; return; }
+      if (!password || !email) { hint.textContent = ''; hint.className = 'password-hint'; updatePasswordBorder(); return; }
       const bad = passwordContainsEmail(password, email);
       hint.textContent = bad ? t('passwordHasEmail') : '';
       hint.className = 'password-hint' + (bad ? ' error' : '');
+      updatePasswordBorder();
     }
     document.getElementById('password').addEventListener('input', updatePasswordEmailHint);
     document.getElementById('email').addEventListener('input', updatePasswordEmailHint);
@@ -386,6 +410,7 @@
         btn.disabled = false;
         btnText.textContent = t('registerBtn');
         updatePasswordEmailHint();
+        updateConfirmHint();
       }
     });
 
