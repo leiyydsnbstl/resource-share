@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0b1020">
-  <title>註冊 - 資源分享站</title>
+  <title data-i18n="pageTitle">註冊 - 資源分享站</title>
   <link rel="stylesheet" href="/style.css?v=3">
   <script src="https://js.hcaptcha.com/1/api.js?onload=onHCaptchaLoad&render=explicit" async defer></script>
 </head>
@@ -15,54 +15,59 @@
         <span class="logo-mark">R</span><span>Resource<span class="logo-light">Hub</span></span>
       </a>
       <div class="nav-links">
-        <a href="/">首頁</a>
-        <a href="/login.html">登錄</a>
-        <a href="/register.html" class="active">註冊</a>
+        <a href="/" data-i18n="home">首頁</a>
+        <a href="/login.html" data-i18n="login">登錄</a>
+        <a href="/register.html" class="active" data-i18n="register">註冊</a>
       </div>
-      <button id="theme-toggle" class="icon-button" type="button" aria-label="切換明暗主題" title="切換明暗主題">☀</button>
+      <div class="nav-actions" style="margin-left:auto;display:flex;align-items:center;gap:8px">
+        <select id="language-select" class="control-select language-select" aria-label="Language">
+          <option value="zh-TW">🇹🇼 繁中</option><option value="zh-CN">🇨🇳 简中</option><option value="en-US">🇺🇸 EN</option>
+        </select>
+        <button id="theme-toggle" class="icon-button" type="button" aria-label="切換明暗主題" title="切換明暗主題">☀</button>
+      </div>
     </div>
   </nav>
 
   <main class="container" style="max-width:420px;margin-top:80px;">
     <div class="resource-card" style="padding:40px;">
-      <h2 style="margin-bottom:8px;font-size:1.5rem;">創建賬號</h2>
-      <p style="color:var(--text-dim);margin-bottom:28px;">註冊後即可永久跳過人機驗證</p>
+      <h2 style="margin-bottom:8px;font-size:1.5rem;" data-i18n="createAccount">創建賬號</h2>
+      <p style="color:var(--text-dim);margin-bottom:28px;" data-i18n="registerSub">註冊後即可永久跳過人機驗證</p>
 
       <form id="register-form">
         <div class="form-group">
-          <label for="email">郵箱</label>
-          <input type="email" id="email" required placeholder="your@email.com" autocomplete="email" aria-describedby="email-hint">
+          <label for="email" data-i18n="emailLabel">郵箱</label>
+          <input type="email" id="email" required placeholder="your@email.com" autocomplete="email" aria-describedby="email-hint" data-i18n-placeholder="emailPlaceholder">
           <p class="field-hint" id="email-hint" role="status"></p>
         </div>
         <div class="form-group">
-          <label for="password">密碼</label>
+          <label for="password" data-i18n="passwordLabel">密碼</label>
           <div class="password-field">
-            <input type="password" id="password" required placeholder="至少12位字符" autocomplete="new-password" minlength="12" aria-describedby="password-hint caps-hint password-email-hint">
+            <input type="password" id="password" required placeholder="至少12位字符" autocomplete="new-password" minlength="12" aria-describedby="password-hint caps-hint password-email-hint" data-i18n-placeholder="passwordPlaceholder">
             <button type="button" class="password-toggle" aria-pressed="false" aria-label="顯示密碼" title="顯示密碼">👁</button>
           </div>
           <div class="password-meter" id="password-meter" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
           <p class="password-hint" id="password-hint" role="status"></p>
           <p class="password-hint" id="password-email-hint" role="status"></p>
-          <p class="password-hint capslock-hint" id="caps-hint" role="status" hidden>大寫鎖定已開啟，密碼可能輸入錯誤</p>
+          <p class="password-hint capslock-hint" id="caps-hint" role="status" hidden data-i18n="capsHint">大寫鎖定已開啟，密碼可能輸入錯誤</p>
         </div>
         <div class="form-group">
-          <label for="password-confirm">確認密碼</label>
+          <label for="password-confirm" data-i18n="confirmLabel">確認密碼</label>
           <div class="password-field">
-            <input type="password" id="password-confirm" required placeholder="再次輸入密碼" autocomplete="new-password" minlength="12" aria-describedby="password-confirm-hint caps-confirm-hint">
+            <input type="password" id="password-confirm" required placeholder="再次輸入密碼" autocomplete="new-password" minlength="12" aria-describedby="password-confirm-hint caps-confirm-hint" data-i18n-placeholder="confirmPlaceholder">
             <button type="button" class="password-toggle" aria-pressed="false" aria-label="顯示密碼" title="顯示密碼">👁</button>
           </div>
           <p class="password-hint" id="password-confirm-hint" role="status"></p>
-          <p class="password-hint capslock-hint" id="caps-confirm-hint" role="status" hidden>大寫鎖定已開啟，密碼可能輸入錯誤</p>
+          <p class="password-hint capslock-hint" id="caps-confirm-hint" role="status" hidden data-i18n="capsHint">大寫鎖定已開啟，密碼可能輸入錯誤</p>
         </div>
         <div class="form-group" style="margin-top:16px;">
           <div id="hcaptcha-container" aria-label="hCaptcha 人機驗證"></div>
           <p id="hcaptcha-status" role="status" style="font-size:0.85rem;color:var(--text-dim);margin-top:8px;">hCaptcha 載入中…</p>
         </div>
         <button type="submit" class="btn btn-primary" style="width:100%;margin-top:8px;" id="submit-btn">
-          <span id="btn-text">註冊</span>
+          <span id="btn-text" data-i18n="registerBtn">註冊</span>
         </button>
       </form>
-      <p class="auth-sub">已有賬號？<a href="/login.html">立即登錄</a></p>
+      <p class="auth-sub"><span data-i18n="hasAccount">已有賬號？</span><a href="/login.html" data-i18n="loginNow">立即登錄</a></p>
     </div>
   </main>
 
@@ -73,6 +78,58 @@
     let hcaptchaReady = false;
     let hcaptchaWidgetId = null;
     let hcaptchaToken = '';
+
+    const translations = {
+      'zh-TW': {
+        pageTitle:'註冊 - 資源分享站',home:'首頁',login:'登入',register:'註冊',createAccount:'創建帳號',registerSub:'註冊後即可永久跳過人機驗證',
+        emailLabel:'信箱',emailPlaceholder:'your@email.com',passwordLabel:'密碼',passwordPlaceholder:'至少12位字符',confirmLabel:'確認密碼',confirmPlaceholder:'再次輸入密碼',capsHint:'大寫鎖定已開啟，密碼可能輸入錯誤',
+        showPassword:'顯示密碼',hidePassword:'隱藏密碼',registerBtn:'註冊',hasAccount:'已有帳號？',loginNow:'立即登入',
+        emailOk:'信箱格式正確 ✓',emailInvalid:'請輸入有效的信箱地址',passwordShort:'密碼至少12位',passwordMismatch:'兩次密碼不一致',passwordHasEmail:'密碼不能包含郵箱名稱',
+        strength:'密碼強度：',strengthLabels:['太弱','較弱','中等','良好','很強'],confirmMatch:'兩次密碼一致 ✓',confirmDiff:'兩次密碼不一致',
+        captchaLoading:'hCaptcha 載入中…',captchaPrompt:'請完成 hCaptcha 圖片驗證',captchaDone:'驗證完成',captchaExpired:'驗證已過期，請重新完成驗證',captchaError:'驗證載入失敗，請重新整理頁面',captchaRequired:'請先完成 hCaptcha 圖片驗證',
+        registerSuccess:'註冊成功！',registerFail:'註冊失敗',networkError:'網路錯誤，請重試',themeDark:'切換深色主題',themeLight:'切換淺色主題'
+      },
+      'zh-CN': {
+        pageTitle:'注册 - 资源分享站',home:'首页',login:'登录',register:'注册',createAccount:'创建账号',registerSub:'注册后即可永久跳过人机验证',
+        emailLabel:'邮箱',emailPlaceholder:'your@email.com',passwordLabel:'密码',passwordPlaceholder:'至少12位字符',confirmLabel:'确认密码',confirmPlaceholder:'再次输入密码',capsHint:'大写锁定已开启，密码可能输入错误',
+        showPassword:'显示密码',hidePassword:'隐藏密码',registerBtn:'注册',hasAccount:'已有账号？',loginNow:'立即登录',
+        emailOk:'邮箱格式正确 ✓',emailInvalid:'请输入有效的邮箱地址',passwordShort:'密码至少12位',passwordMismatch:'两次密码不一致',passwordHasEmail:'密码不能包含邮箱名称',
+        strength:'密码强度：',strengthLabels:['太弱','较弱','中等','良好','很强'],confirmMatch:'两次密码一致 ✓',confirmDiff:'两次密码不一致',
+        captchaLoading:'hCaptcha 加载中…',captchaPrompt:'请完成 hCaptcha 图片验证',captchaDone:'验证完成',captchaExpired:'验证已过期，请重新完成验证',captchaError:'验证加载失败，请刷新页面',captchaRequired:'请先完成 hCaptcha 图片验证',
+        registerSuccess:'注册成功！',registerFail:'注册失败',networkError:'网络错误，请重试',themeDark:'切换深色主题',themeLight:'切换浅色主题'
+      },
+      'en-US': {
+        pageTitle:'Sign up - ResourceHub',home:'Home',login:'Log in',register:'Sign up',createAccount:'Create account',registerSub:'Sign up to skip human verification forever',
+        emailLabel:'Email',emailPlaceholder:'your@email.com',passwordLabel:'Password',passwordPlaceholder:'At least 12 characters',confirmLabel:'Confirm password',confirmPlaceholder:'Re-enter password',capsHint:'Caps Lock is on — your password may be mistyped',
+        showPassword:'Show password',hidePassword:'Hide password',registerBtn:'Sign up',hasAccount:'Already have an account?',loginNow:'Log in now',
+        emailOk:'Email format looks good ✓',emailInvalid:'Please enter a valid email address',passwordShort:'Password must be at least 12 characters',passwordMismatch:'Passwords do not match',passwordHasEmail:'Password must not contain your email name',
+        strength:'Password strength: ',strengthLabels:['Too weak','Weak','Fair','Good','Strong'],confirmMatch:'Passwords match ✓',confirmDiff:'Passwords do not match',
+        captchaLoading:'hCaptcha is loading…',captchaPrompt:'Please complete the hCaptcha challenge',captchaDone:'Verification complete',captchaExpired:'Verification expired, please verify again',captchaError:'Verification failed to load, please refresh',captchaRequired:'Please complete the hCaptcha challenge first',
+        registerSuccess:'Registration successful!',registerFail:'Registration failed',networkError:'Network error. Please try again.',themeDark:'Switch to dark theme',themeLight:'Switch to light theme'
+      }
+    };
+    let language = localStorage.getItem('siteLanguage') || 'zh-CN';
+    const t = key => (translations[language] || translations['zh-CN'])[key] || key;
+
+    function applyLanguage() {
+      document.documentElement.lang = language === 'zh-TW' ? 'zh-Hant' : language === 'zh-CN' ? 'zh-Hans' : 'en';
+      document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+      document.getElementById('language-select').value = language;
+      document.title = t('pageTitle');
+      syncPasswordToggleLabels();
+      const status = document.getElementById('hcaptcha-status');
+      if (status && !status.dataset.custom) status.textContent = t('captchaLoading');
+      updateStrengthMeter(document.getElementById('password').value);
+      updateConfirmHint();
+      updatePasswordEmailHint();
+      updateEmailHint();
+    }
+    document.getElementById('language-select').addEventListener('change', (e) => {
+      language = e.target.value;
+      localStorage.setItem('siteLanguage', language);
+      applyLanguage();
+    });
 
     function onHCaptchaLoad() {
       if (typeof hcaptcha === 'undefined') return;
@@ -95,18 +152,22 @@
         theme: captchaTheme(),
         callback: (token) => {
           hcaptchaToken = token;
-          document.getElementById('hcaptcha-status').textContent = '驗證完成';
+          const status = document.getElementById('hcaptcha-status');
+          if (status) { status.textContent = t('captchaDone'); status.dataset.custom = '1'; }
         },
         'expired-callback': () => {
           hcaptchaToken = '';
-          document.getElementById('hcaptcha-status').textContent = '驗證已過期，請重新完成驗證';
+          const status = document.getElementById('hcaptcha-status');
+          if (status) { status.textContent = t('captchaExpired'); status.dataset.custom = '1'; }
         },
         'error-callback': () => {
           hcaptchaToken = '';
-          document.getElementById('hcaptcha-status').textContent = '驗證載入失敗，請重新整理頁面';
+          const status = document.getElementById('hcaptcha-status');
+          if (status) { status.textContent = t('captchaError'); status.dataset.custom = '1'; }
         }
       });
-      document.getElementById('hcaptcha-status').textContent = '請完成 hCaptcha 圖片驗證';
+      const status = document.getElementById('hcaptcha-status');
+      if (status) { status.textContent = t('captchaPrompt'); status.dataset.custom = '1'; }
     }
 
     function applyTheme(theme) {
@@ -114,7 +175,8 @@
       localStorage.setItem('siteTheme', theme);
       const btn = document.getElementById('theme-toggle');
       btn.textContent = theme === 'light' ? '☾' : '☀';
-      btn.setAttribute('aria-label', theme === 'light' ? '切換深色主題' : '切換淺色主題');
+      btn.setAttribute('aria-label', theme === 'light' ? t('themeDark') : t('themeLight'));
+      btn.setAttribute('title', theme === 'light' ? t('themeDark') : t('themeLight'));
       document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'light' ? '#f4f6fb' : '#0b1020');
       renderCaptcha();
     }
@@ -152,8 +214,7 @@
           else if (score <= 2) s.classList.add('weak');
         }
       });
-      const labels = ['太弱', '較弱', '中等', '良好', '很強'];
-      hint.textContent = '密碼強度：' + labels[score];
+      hint.textContent = t('strength') + t('strengthLabels')[score];
     }
 
     document.getElementById('password').addEventListener('input', (e) => updateStrengthMeter(e.target.value));
@@ -164,8 +225,9 @@
       const confirm = document.getElementById('password-confirm').value;
       const hint = document.getElementById('password-confirm-hint');
       if (!confirm) { hint.textContent = ''; return; }
-      hint.textContent = password === confirm ? '兩次密碼一致 ✓' : '兩次密碼不一致';
-      hint.style.color = password === confirm ? 'var(--green)' : '#f0a070';
+      const match = password === confirm;
+      hint.textContent = match ? t('confirmMatch') : t('confirmDiff');
+      hint.style.color = match ? 'var(--green)' : '#f0a070';
     }
     document.getElementById('password-confirm').addEventListener('input', updateConfirmHint);
     document.getElementById('password').addEventListener('input', updateConfirmHint);
@@ -177,8 +239,9 @@
       function sync() {
         const shown = input.type === 'text';
         button.setAttribute('aria-pressed', String(shown));
-        button.setAttribute('aria-label', shown ? '隱藏密碼' : '顯示密碼');
-        button.setAttribute('title', shown ? '隱藏密碼' : '顯示密碼');
+        const label = shown ? t('hidePassword') : t('showPassword');
+        button.setAttribute('aria-label', label);
+        button.setAttribute('title', label);
       }
       button.addEventListener('click', () => {
         input.type = input.type === 'password' ? 'text' : 'password';
@@ -186,6 +249,17 @@
         sync();
       });
       sync();
+    }
+    function syncPasswordToggleLabels() {
+      document.querySelectorAll('.password-toggle').forEach(btn => {
+        const field = btn.closest('.password-field');
+        const input = field ? field.querySelector('input') : null;
+        if (!input) return;
+        const shown = input.type === 'text';
+        const label = shown ? t('hidePassword') : t('showPassword');
+        btn.setAttribute('aria-label', label);
+        btn.setAttribute('title', label);
+      });
     }
     setupPasswordToggle('password', document.querySelectorAll('.password-toggle')[0]);
     setupPasswordToggle('password-confirm', document.querySelectorAll('.password-toggle')[1]);
@@ -222,7 +296,7 @@
         return;
       }
       const ok = validateEmail(value);
-      hint.textContent = ok ? '郵箱格式正確 ✓' : '請輸入有效的郵箱地址';
+      hint.textContent = ok ? t('emailOk') : t('emailInvalid');
       hint.className = 'field-hint ' + (ok ? 'ok' : 'error');
       input.classList.remove('input-error', 'input-ok');
       input.classList.add(ok ? 'input-ok' : 'input-error');
@@ -250,7 +324,7 @@
       if (!hint) return;
       if (!password || !email) { hint.textContent = ''; hint.className = 'password-hint'; return; }
       const bad = passwordContainsEmail(password, email);
-      hint.textContent = bad ? '密碼不能包含郵箱名稱，請更換' : '';
+      hint.textContent = bad ? t('passwordHasEmail') : '';
       hint.className = 'password-hint' + (bad ? ' error' : '');
     }
     document.getElementById('password').addEventListener('input', updatePasswordEmailHint);
@@ -265,23 +339,23 @@
       const confirm = document.getElementById('password-confirm').value;
 
       if (!validateEmail(email)) {
-        showToast('請輸入有效的郵箱地址', true);
+        showToast(t('emailInvalid'), true);
         return;
       }
       if (password.length < 12) {
-        showToast('密碼至少12位', true);
+        showToast(t('passwordShort'), true);
         return;
       }
       if (password !== confirm) {
-        showToast('兩次密碼不一致', true);
+        showToast(t('passwordMismatch'), true);
         return;
       }
       if (passwordContainsEmail(password, email)) {
-        showToast('密碼不能包含郵箱名稱', true);
+        showToast(t('passwordHasEmail'), true);
         return;
       }
       if (!hcaptchaReady || !hcaptchaToken) {
-        showToast('請先完成 hCaptcha 圖片驗證', true);
+        showToast(t('captchaRequired'), true);
         return;
       }
 
@@ -297,23 +371,25 @@
 
         const data = await res.json();
         if (data.success) {
-          showToast('註冊成功！');
+          showToast(t('registerSuccess'));
           setTimeout(() => location.href = '/login.html', 800);
         } else {
-          showToast(data.error || '註冊失敗', true);
+          showToast(data.error || t('registerFail'), true);
           hcaptchaToken = '';
           if (hcaptchaWidgetId !== null && typeof hcaptcha !== 'undefined') hcaptcha.reset(hcaptchaWidgetId);
         }
       } catch (e) {
-        showToast('網絡錯誤', true);
+        showToast(t('networkError'), true);
         hcaptchaToken = '';
         if (hcaptchaWidgetId !== null && typeof hcaptcha !== 'undefined') hcaptcha.reset(hcaptchaWidgetId);
       } finally {
         btn.disabled = false;
-        btnText.textContent = '註冊';
+        btnText.textContent = t('registerBtn');
         updatePasswordEmailHint();
       }
     });
+
+    applyLanguage();
   </script>
 </body>
 </html>
