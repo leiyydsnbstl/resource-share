@@ -140,6 +140,8 @@ button:disabled{opacity:.6;cursor:not-allowed}
 .password-meter span.fill.strong{background:var(--green)}
 .password-meter span.fill.weak{background:#f0a070}
 .password-hint{font-size:.78rem;color:var(--muted);margin-top:6px;min-height:1.2em}
+/* Auth pages: warning-style password hint (e.g. password contains email) */
+.password-hint.error{color:#f0a070}
 .auth-sub{color:var(--text-dim);font-size:.85rem;margin-top:14px;text-align:center}
 .auth-sub a{color:var(--accent);text-decoration:none}
 .auth-sub a:hover{text-decoration:underline}
