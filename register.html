@@ -36,8 +36,9 @@
       <form id="register-form">
         <div class="form-group">
           <label for="email" data-i18n="emailLabel">郵箱</label>
-          <input type="email" id="email" required placeholder="your@email.com" autocomplete="email" aria-describedby="email-hint" data-i18n-placeholder="emailPlaceholder">
+          <input type="email" id="email" required placeholder="your@email.com" autocomplete="email" aria-describedby="email-hint email-typo-hint" data-i18n-placeholder="emailPlaceholder">
           <p class="field-hint" id="email-hint" role="status"></p>
+          <p class="field-hint" id="email-typo-hint" role="status"></p>
         </div>
         <div class="form-group">
           <label for="password" data-i18n="passwordLabel">密碼</label>
@@ -87,7 +88,8 @@
         emailOk:'信箱格式正確 ✓',emailInvalid:'請輸入有效的信箱地址',passwordShort:'密碼至少12位',passwordMismatch:'兩次密碼不一致',passwordHasEmail:'密碼不能包含郵箱名稱',
         strength:'密碼強度：',strengthLabels:['太弱','較弱','中等','良好','很強'],confirmMatch:'兩次密碼一致 ✓',confirmDiff:'兩次密碼不一致',
         captchaLoading:'hCaptcha 載入中…',captchaPrompt:'請完成 hCaptcha 圖片驗證',captchaDone:'驗證完成',captchaExpired:'驗證已過期，請重新完成驗證',captchaError:'驗證載入失敗，請重新整理頁面',captchaRequired:'請先完成 hCaptcha 圖片驗證',
-        registerSuccess:'註冊成功！',registerFail:'註冊失敗',networkError:'網路錯誤，請重試',themeDark:'切換深色主題',themeLight:'切換淺色主題'
+        registerSuccess:'註冊成功！',registerFail:'註冊失敗',networkError:'網路錯誤，請重試',themeDark:'切換深色主題',themeLight:'切換淺色主題',
+        emailTypo:'您是不是要輸入 {d}？',typoApply:'改用 {d}'
       },
       'zh-CN': {
         pageTitle:'注册 - 资源分享站',home:'首页',login:'登录',register:'注册',createAccount:'创建账号',registerSub:'注册后即可永久跳过人机验证',
@@ -96,7 +98,8 @@
         emailOk:'邮箱格式正确 ✓',emailInvalid:'请输入有效的邮箱地址',passwordShort:'密码至少12位',passwordMismatch:'两次密码不一致',passwordHasEmail:'密码不能包含邮箱名称',
         strength:'密码强度：',strengthLabels:['太弱','较弱','中等','良好','很强'],confirmMatch:'两次密码一致 ✓',confirmDiff:'两次密码不一致',
         captchaLoading:'hCaptcha 加载中…',captchaPrompt:'请完成 hCaptcha 图片验证',captchaDone:'验证完成',captchaExpired:'验证已过期，请重新完成验证',captchaError:'验证加载失败，请刷新页面',captchaRequired:'请先完成 hCaptcha 图片验证',
-        registerSuccess:'注册成功！',registerFail:'注册失败',networkError:'网络错误，请重试',themeDark:'切换深色主题',themeLight:'切换浅色主题'
+        registerSuccess:'注册成功！',registerFail:'注册失败',networkError:'网络错误，请重试',themeDark:'切换深色主题',themeLight:'切换浅色主题',
+        emailTypo:'您是不是要输入 {d}？',typoApply:'改用 {d}'
       },
       'en-US': {
         pageTitle:'Sign up - ResourceHub',home:'Home',login:'Log in',register:'Sign up',createAccount:'Create account',registerSub:'Sign up to skip human verification forever',
@@ -105,7 +108,8 @@
         emailOk:'Email format looks good ✓',emailInvalid:'Please enter a valid email address',passwordShort:'Password must be at least 12 characters',passwordMismatch:'Passwords do not match',passwordHasEmail:'Password must not contain your email name',
         strength:'Password strength: ',strengthLabels:['Too weak','Weak','Fair','Good','Strong'],confirmMatch:'Passwords match ✓',confirmDiff:'Passwords do not match',
         captchaLoading:'hCaptcha is loading…',captchaPrompt:'Please complete the hCaptcha challenge',captchaDone:'Verification complete',captchaExpired:'Verification expired, please verify again',captchaError:'Verification failed to load, please refresh',captchaRequired:'Please complete the hCaptcha challenge first',
-        registerSuccess:'Registration successful!',registerFail:'Registration failed',networkError:'Network error. Please try again.',themeDark:'Switch to dark theme',themeLight:'Switch to light theme'
+        registerSuccess:'Registration successful!',registerFail:'Registration failed',networkError:'Network error. Please try again.',themeDark:'Switch to dark theme',themeLight:'Switch to light theme',
+        emailTypo:'Did you mean {d}?',typoApply:'Use {d}'
       }
     };
     let language = localStorage.getItem('siteLanguage') || 'zh-CN';
@@ -124,6 +128,7 @@
       updateConfirmHint();
       updatePasswordEmailHint();
       updateEmailHint();
+      updateEmailTypoHint();
     }
     document.getElementById('language-select').addEventListener('change', (e) => {
       language = e.target.value;
@@ -353,6 +358,71 @@
     }
     document.getElementById('password').addEventListener('input', updatePasswordEmailHint);
     document.getElementById('email').addEventListener('input', updatePasswordEmailHint);
+
+    /* Email typo suggestion: when the domain looks like a mistyped common
+       provider, offer a one-click fix without touching the local part. */
+    const KNOWN_DOMAINS = ['gmail.com','yahoo.com','hotmail.com','outlook.com','163.com','qq.com','126.com','icloud.com','proton.me','foxmail.com','live.com','msn.com'];
+    function editDistance(a, b) {
+      const m = a.length, n = b.length;
+      let prev = new Array(n + 1);
+      let curr = new Array(n + 1);
+      for (let j = 0; j <= n; j++) prev[j] = j;
+      for (let i = 1; i <= m; i++) {
+        curr[0] = i;
+        for (let j = 1; j <= n; j++) {
+          curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        }
+        const tmp = prev; prev = curr; curr = tmp;
+      }
+      return prev[n];
+    }
+    function suggestDomainFix(value) {
+      const at = value.indexOf('@');
+      if (at <= 0) return null;
+      const local = value.slice(0, at).trim();
+      const domain = value.slice(at + 1).trim().toLowerCase();
+      if (!local || !domain || /\s/.test(local) || /\s/.test(value.slice(at + 1))) return null;
+      if (KNOWN_DOMAINS.includes(domain)) return null;
+      let best = null;
+      for (const known of KNOWN_DOMAINS) {
+        const d = editDistance(domain, known);
+        if (d <= 2 && (!best || d < best.d)) best = { domain: known, d };
+      }
+      return best ? best.domain : null;
+    }
+    function applyTypoSuggestion(fixedDomain) {
+      const input = document.getElementById('email');
+      if (!input) return;
+      const at = input.value.indexOf('@');
+      if (at <= 0) return;
+      input.value = input.value.slice(0, at) + '@' + fixedDomain;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.focus();
+      updateEmailTypoHint();
+    }
+    function updateEmailTypoHint() {
+      const input = document.getElementById('email');
+      const hint = document.getElementById('email-typo-hint');
+      if (!input || !hint) return;
+      const value = input.value.trim();
+      hint.textContent = '';
+      hint.className = 'field-hint';
+      if (!value || validateEmail(value)) return;
+      const fixed = suggestDomainFix(value);
+      if (!fixed) return;
+      hint.className = 'field-hint error';
+      const msg = t('emailTypo').replace('{d}', fixed);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = t('typoApply').replace('{d}', fixed);
+      btn.setAttribute('aria-label', t('typoApply').replace('{d}', fixed));
+      btn.style.cssText = 'font-size:.78rem;padding:2px 8px;margin-left:6px;border:0;border-radius:6px;background:var(--accent);color:#fff;cursor:pointer';
+      btn.addEventListener('click', () => applyTypoSuggestion(fixed));
+      hint.textContent = msg + ' ';
+      hint.appendChild(btn);
+    }
+    emailInput.addEventListener('input', updateEmailTypoHint);
+    emailInput.addEventListener('blur', updateEmailTypoHint);
 
     document.getElementById('register-form').addEventListener('submit', async (e) => {
       e.preventDefault();

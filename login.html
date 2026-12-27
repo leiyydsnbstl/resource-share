@@ -35,8 +35,9 @@
       <form id="login-form">
         <div class="form-group">
           <label for="email" data-i18n="emailLabel">郵箱</label>
-          <input type="email" id="email" required placeholder="your@email.com" autocomplete="email" aria-describedby="email-hint" data-i18n-placeholder="emailPlaceholder">
+          <input type="email" id="email" required placeholder="your@email.com" autocomplete="email" aria-describedby="email-hint email-typo-hint" data-i18n-placeholder="emailPlaceholder">
           <p class="field-hint" id="email-hint" role="status"></p>
+          <p class="field-hint" id="email-typo-hint" role="status"></p>
         </div>
         <div class="form-group">
           <label for="password" data-i18n="passwordLabel">密碼</label>
@@ -62,19 +63,22 @@
         pageTitle:'登入 - 資源分享站',home:'首頁',login:'登入',register:'註冊',welcomeBack:'歡迎回來',loginSub:'登入後即可永久跳過人機驗證',
         emailLabel:'信箱',emailPlaceholder:'your@email.com',passwordLabel:'密碼',passwordPlaceholder:'輸入密碼',capsHint:'大寫鎖定已開啟，密碼可能輸入錯誤',
         showPassword:'顯示密碼',hidePassword:'隱藏密碼',loginBtn:'登入',noAccount:'還沒有帳號？',signupNow:'立即註冊',
-        emailOk:'信箱格式正確 ✓',emailInvalid:'請輸入有效的信箱地址',loginSuccess:'登入成功！',loginFail:'登入失敗',networkError:'網路錯誤，請重試',themeDark:'切換深色主題',themeLight:'切換淺色主題'
+        emailOk:'信箱格式正確 ✓',emailInvalid:'請輸入有效的信箱地址',loginSuccess:'登入成功！',loginFail:'登入失敗',networkError:'網路錯誤，請重試',themeDark:'切換深色主題',themeLight:'切換淺色主題',
+        emailTypo:'您是不是要輸入 {d}？',typoApply:'改用 {d}'
       },
       'zh-CN': {
         pageTitle:'登录 - 资源分享站',home:'首页',login:'登录',register:'注册',welcomeBack:'欢迎回来',loginSub:'登录后即可永久跳过人机验证',
         emailLabel:'邮箱',emailPlaceholder:'your@email.com',passwordLabel:'密码',passwordPlaceholder:'输入密码',capsHint:'大写锁定已开启，密码可能输入错误',
         showPassword:'显示密码',hidePassword:'隐藏密码',loginBtn:'登录',noAccount:'还没有账号？',signupNow:'立即注册',
-        emailOk:'邮箱格式正确 ✓',emailInvalid:'请输入有效的邮箱地址',loginSuccess:'登录成功！',loginFail:'登录失败',networkError:'网络错误，请重试',themeDark:'切换深色主题',themeLight:'切换浅色主题'
+        emailOk:'邮箱格式正确 ✓',emailInvalid:'请输入有效的邮箱地址',loginSuccess:'登录成功！',loginFail:'登录失败',networkError:'网络错误，请重试',themeDark:'切换深色主题',themeLight:'切换浅色主题',
+        emailTypo:'您是不是要输入 {d}？',typoApply:'改用 {d}'
       },
       'en-US': {
         pageTitle:'Log in - ResourceHub',home:'Home',login:'Log in',register:'Sign up',welcomeBack:'Welcome back',loginSub:'Log in to skip human verification forever',
         emailLabel:'Email',emailPlaceholder:'your@email.com',passwordLabel:'Password',passwordPlaceholder:'Enter password',capsHint:'Caps Lock is on — your password may be mistyped',
         showPassword:'Show password',hidePassword:'Hide password',loginBtn:'Log in',noAccount:'Don\'t have an account?',signupNow:'Sign up now',
-        emailOk:'Email format looks good ✓',emailInvalid:'Please enter a valid email address',loginSuccess:'Login successful!',loginFail:'Login failed',networkError:'Network error. Please try again.',themeDark:'Switch to dark theme',themeLight:'Switch to light theme'
+        emailOk:'Email format looks good ✓',emailInvalid:'Please enter a valid email address',loginSuccess:'Login successful!',loginFail:'Login failed',networkError:'Network error. Please try again.',themeDark:'Switch to dark theme',themeLight:'Switch to light theme',
+        emailTypo:'Did you mean {d}?',typoApply:'Use {d}'
       }
     };
     let language = localStorage.getItem('siteLanguage') || 'zh-CN';
@@ -183,6 +187,71 @@
     const emailInput = document.getElementById('email');
     emailInput.addEventListener('input', updateEmailHint);
     emailInput.addEventListener('blur', updateEmailHint);
+
+    /* Email typo suggestion: when the domain looks like a mistyped common
+       provider, offer a one-click fix without touching the local part. */
+    const KNOWN_DOMAINS = ['gmail.com','yahoo.com','hotmail.com','outlook.com','163.com','qq.com','126.com','icloud.com','proton.me','foxmail.com','live.com','msn.com'];
+    function editDistance(a, b) {
+      const m = a.length, n = b.length;
+      let prev = new Array(n + 1);
+      let curr = new Array(n + 1);
+      for (let j = 0; j <= n; j++) prev[j] = j;
+      for (let i = 1; i <= m; i++) {
+        curr[0] = i;
+        for (let j = 1; j <= n; j++) {
+          curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        }
+        const tmp = prev; prev = curr; curr = tmp;
+      }
+      return prev[n];
+    }
+    function suggestDomainFix(value) {
+      const at = value.indexOf('@');
+      if (at <= 0) return null;
+      const local = value.slice(0, at).trim();
+      const domain = value.slice(at + 1).trim().toLowerCase();
+      if (!local || !domain || /\s/.test(local) || /\s/.test(value.slice(at + 1))) return null;
+      if (KNOWN_DOMAINS.includes(domain)) return null;
+      let best = null;
+      for (const known of KNOWN_DOMAINS) {
+        const d = editDistance(domain, known);
+        if (d <= 2 && (!best || d < best.d)) best = { domain: known, d };
+      }
+      return best ? best.domain : null;
+    }
+    function applyTypoSuggestion(fixedDomain) {
+      const input = document.getElementById('email');
+      if (!input) return;
+      const at = input.value.indexOf('@');
+      if (at <= 0) return;
+      input.value = input.value.slice(0, at) + '@' + fixedDomain;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.focus();
+      updateEmailTypoHint();
+    }
+    function updateEmailTypoHint() {
+      const input = document.getElementById('email');
+      const hint = document.getElementById('email-typo-hint');
+      if (!input || !hint) return;
+      const value = input.value.trim();
+      hint.textContent = '';
+      hint.className = 'field-hint';
+      if (!value || validateEmail(value)) return;
+      const fixed = suggestDomainFix(value);
+      if (!fixed) return;
+      hint.className = 'field-hint error';
+      const msg = t('emailTypo').replace('{d}', fixed);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = t('typoApply').replace('{d}', fixed);
+      btn.setAttribute('aria-label', t('typoApply').replace('{d}', fixed));
+      btn.style.cssText = 'font-size:.78rem;padding:2px 8px;margin-left:6px;border:0;border-radius:6px;background:var(--accent);color:#fff;cursor:pointer';
+      btn.addEventListener('click', () => applyTypoSuggestion(fixed));
+      hint.textContent = msg + ' ';
+      hint.appendChild(btn);
+    }
+    emailInput.addEventListener('input', updateEmailTypoHint);
+    emailInput.addEventListener('blur', updateEmailTypoHint);
 
     document.getElementById('login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
