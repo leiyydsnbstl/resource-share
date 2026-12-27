@@ -158,3 +158,9 @@ input.input-error{border-color:#f0a070}
 input.input-error:focus{border-color:#f0a070;box-shadow:0 0 0 3px rgba(240,160,112,.18)}
 input.input-ok{border-color:var(--green)}
 input.input-ok:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(53,201,154,.18)}
+
+/* Auth pages: remember-email checkbox row */
+.remember-row{margin-top:-10px;margin-bottom:18px}
+.remember-label{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.85rem;cursor:pointer}
+.remember-label input{width:16px;height:16px;margin:0;accent-color:var(--accent);cursor:pointer}
+.remember-label:hover{color:var(--text)}

@@ -39,6 +39,12 @@
           <p class="field-hint" id="email-hint" role="status"></p>
           <p class="field-hint" id="email-typo-hint" role="status"></p>
         </div>
+        <div class="form-group remember-row">
+          <label class="remember-label">
+            <input type="checkbox" id="remember-email">
+            <span data-i18n="rememberEmail">記住此信箱</span>
+          </label>
+        </div>
         <div class="form-group">
           <label for="password" data-i18n="passwordLabel">密碼</label>
           <div class="password-field">
@@ -64,21 +70,21 @@
         emailLabel:'信箱',emailPlaceholder:'your@email.com',passwordLabel:'密碼',passwordPlaceholder:'輸入密碼',capsHint:'大寫鎖定已開啟，密碼可能輸入錯誤',
         showPassword:'顯示密碼',hidePassword:'隱藏密碼',loginBtn:'登入',noAccount:'還沒有帳號？',signupNow:'立即註冊',
         emailOk:'信箱格式正確 ✓',emailInvalid:'請輸入有效的信箱地址',loginSuccess:'登入成功！',loginFail:'登入失敗',networkError:'網路錯誤，請重試',themeDark:'切換深色主題',themeLight:'切換淺色主題',
-        emailTypo:'您是不是要輸入 {d}？',typoApply:'改用 {d}'
+        emailTypo:'您是不是要輸入 {d}？',typoApply:'改用 {d}',rememberEmail:'記住此信箱'
       },
       'zh-CN': {
         pageTitle:'登录 - 资源分享站',home:'首页',login:'登录',register:'注册',welcomeBack:'欢迎回来',loginSub:'登录后即可永久跳过人机验证',
         emailLabel:'邮箱',emailPlaceholder:'your@email.com',passwordLabel:'密码',passwordPlaceholder:'输入密码',capsHint:'大写锁定已开启，密码可能输入错误',
         showPassword:'显示密码',hidePassword:'隐藏密码',loginBtn:'登录',noAccount:'还没有账号？',signupNow:'立即注册',
         emailOk:'邮箱格式正确 ✓',emailInvalid:'请输入有效的邮箱地址',loginSuccess:'登录成功！',loginFail:'登录失败',networkError:'网络错误，请重试',themeDark:'切换深色主题',themeLight:'切换浅色主题',
-        emailTypo:'您是不是要输入 {d}？',typoApply:'改用 {d}'
+        emailTypo:'您是不是要输入 {d}？',typoApply:'改用 {d}',rememberEmail:'记住此邮箱'
       },
       'en-US': {
         pageTitle:'Log in - ResourceHub',home:'Home',login:'Log in',register:'Sign up',welcomeBack:'Welcome back',loginSub:'Log in to skip human verification forever',
         emailLabel:'Email',emailPlaceholder:'your@email.com',passwordLabel:'Password',passwordPlaceholder:'Enter password',capsHint:'Caps Lock is on — your password may be mistyped',
         showPassword:'Show password',hidePassword:'Hide password',loginBtn:'Log in',noAccount:'Don\'t have an account?',signupNow:'Sign up now',
         emailOk:'Email format looks good ✓',emailInvalid:'Please enter a valid email address',loginSuccess:'Login successful!',loginFail:'Login failed',networkError:'Network error. Please try again.',themeDark:'Switch to dark theme',themeLight:'Switch to light theme',
-        emailTypo:'Did you mean {d}?',typoApply:'Use {d}'
+        emailTypo:'Did you mean {d}?',typoApply:'Use {d}',rememberEmail:'Remember this email'
       }
     };
     let language = localStorage.getItem('siteLanguage') || 'zh-CN';
@@ -253,6 +259,24 @@
     emailInput.addEventListener('input', updateEmailTypoHint);
     emailInput.addEventListener('blur', updateEmailTypoHint);
 
+    /* Remember-email convenience: restore a previously saved address when the
+       visitor opted in, without ever touching password or token storage. */
+    const rememberCb = document.getElementById('remember-email');
+    function restoreRememberedEmail() {
+      const saved = localStorage.getItem('rememberedEmail');
+      if (!saved || !emailInput) return;
+      emailInput.value = saved;
+      if (rememberCb) rememberCb.checked = true;
+      updateEmailHint();
+      updateEmailTypoHint();
+    }
+    if (rememberCb) {
+      rememberCb.addEventListener('change', () => {
+        if (!rememberCb.checked) localStorage.removeItem('rememberedEmail');
+      });
+    }
+    restoreRememberedEmail();
+
     document.getElementById('login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('submit-btn');
@@ -277,6 +301,11 @@
 
         const data = await res.json();
         if (data.success) {
+          if (rememberCb && rememberCb.checked) {
+            localStorage.setItem('rememberedEmail', email);
+          } else {
+            localStorage.removeItem('rememberedEmail');
+          }
           localStorage.setItem('token', data.token);
           localStorage.setItem('userData', JSON.stringify({
             email: data.email,
