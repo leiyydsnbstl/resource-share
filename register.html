@@ -46,6 +46,9 @@
             <input type="password" id="password" required placeholder="至少12位字符" autocomplete="new-password" minlength="12" aria-describedby="password-hint caps-hint password-email-hint" data-i18n-placeholder="passwordPlaceholder">
             <button type="button" class="password-toggle" aria-pressed="false" aria-label="顯示密碼" title="顯示密碼">👁</button>
           </div>
+          <button type="button" id="password-generate" class="btn btn-outline btn-sm" style="margin-top:10px;width:100%;" aria-label="生成隨機強密碼">
+            <span>🎲</span><span data-i18n="genPassword">生成強密碼</span>
+          </button>
           <div class="password-meter" id="password-meter" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
           <p class="password-hint" id="password-hint" role="status"></p>
           <p class="password-hint" id="password-email-hint" role="status"></p>
@@ -89,7 +92,8 @@
         strength:'密碼強度：',strengthLabels:['太弱','較弱','中等','良好','很強'],confirmMatch:'兩次密碼一致 ✓',confirmDiff:'兩次密碼不一致',
         captchaLoading:'hCaptcha 載入中…',captchaPrompt:'請完成 hCaptcha 圖片驗證',captchaDone:'驗證完成',captchaExpired:'驗證已過期，請重新完成驗證',captchaError:'驗證載入失敗，請重新整理頁面',captchaRequired:'請先完成 hCaptcha 圖片驗證',
         registerSuccess:'註冊成功！',registerFail:'註冊失敗',networkError:'網路錯誤，請重試',themeDark:'切換深色主題',themeLight:'切換淺色主題',
-        emailTypo:'您是不是要輸入 {d}？',typoApply:'改用 {d}'
+        emailTypo:'您是不是要輸入 {d}？',typoApply:'改用 {d}',
+        genPassword:'生成強密碼',passwordGenerated:'已填入一組隨機強密碼（僅存在本頁，不會儲存），建議自行調整後再送出'
       },
       'zh-CN': {
         pageTitle:'注册 - 资源分享站',home:'首页',login:'登录',register:'注册',createAccount:'创建账号',registerSub:'注册后即可永久跳过人机验证',
@@ -99,7 +103,8 @@
         strength:'密码强度：',strengthLabels:['太弱','较弱','中等','良好','很强'],confirmMatch:'两次密码一致 ✓',confirmDiff:'两次密码不一致',
         captchaLoading:'hCaptcha 加载中…',captchaPrompt:'请完成 hCaptcha 图片验证',captchaDone:'验证完成',captchaExpired:'验证已过期，请重新完成验证',captchaError:'验证加载失败，请刷新页面',captchaRequired:'请先完成 hCaptcha 图片验证',
         registerSuccess:'注册成功！',registerFail:'注册失败',networkError:'网络错误，请重试',themeDark:'切换深色主题',themeLight:'切换浅色主题',
-        emailTypo:'您是不是要输入 {d}？',typoApply:'改用 {d}'
+        emailTypo:'您是不是要输入 {d}？',typoApply:'改用 {d}',
+        genPassword:'生成强密码',passwordGenerated:'已填入一组随机强密码（仅存在本页，不会保存），建议自行调整后再提交'
       },
       'en-US': {
         pageTitle:'Sign up - ResourceHub',home:'Home',login:'Log in',register:'Sign up',createAccount:'Create account',registerSub:'Sign up to skip human verification forever',
@@ -109,7 +114,8 @@
         strength:'Password strength: ',strengthLabels:['Too weak','Weak','Fair','Good','Strong'],confirmMatch:'Passwords match ✓',confirmDiff:'Passwords do not match',
         captchaLoading:'hCaptcha is loading…',captchaPrompt:'Please complete the hCaptcha challenge',captchaDone:'Verification complete',captchaExpired:'Verification expired, please verify again',captchaError:'Verification failed to load, please refresh',captchaRequired:'Please complete the hCaptcha challenge first',
         registerSuccess:'Registration successful!',registerFail:'Registration failed',networkError:'Network error. Please try again.',themeDark:'Switch to dark theme',themeLight:'Switch to light theme',
-        emailTypo:'Did you mean {d}?',typoApply:'Use {d}'
+        emailTypo:'Did you mean {d}?',typoApply:'Use {d}',
+        genPassword:'Generate strong password',passwordGenerated:'A random strong password has been filled in (page only, never saved) — feel free to tweak it before submitting'
       }
     };
     let language = localStorage.getItem('siteLanguage') || 'zh-CN';
@@ -423,6 +429,50 @@
     }
     emailInput.addEventListener('input', updateEmailTypoHint);
     emailInput.addEventListener('blur', updateEmailTypoHint);
+
+    /* One-click strong password generator: fills both fields with a random
+       18-character password that satisfies the live checks (length, classes,
+       and it never contains the email local part). Nothing is stored anywhere;
+       the value only lives in the form fields until the visitor edits or submits. */
+    const GEN_LOWER = 'abcdefghijkmnpqrstuvwxyz';
+    const GEN_UPPER = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+    const GEN_DIGITS = '23456789';
+    const GEN_SYMBOLS = '!@#$%^&*';
+    function randomPick(charset) {
+      return charset[Math.floor(Math.random() * charset.length)];
+    }
+    function shuffleString(str) {
+      const arr = str.split('');
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+      }
+      return arr.join('');
+    }
+    function generatePassword() {
+      const email = document.getElementById('email').value;
+      const local = emailLocalPart(email);
+      for (let attempt = 0; attempt < 8; attempt++) {
+        let pw = randomPick(GEN_UPPER) + randomPick(GEN_LOWER) + randomPick(GEN_DIGITS) + randomPick(GEN_SYMBOLS);
+        const pool = GEN_LOWER + GEN_UPPER + GEN_DIGITS + GEN_SYMBOLS;
+        while (pw.length < 18) pw += randomPick(pool);
+        pw = shuffleString(pw);
+        if (local.length >= 3 && pw.toLowerCase().includes(local)) continue;
+        if (pw.length >= 12 && evaluateStrength(pw) >= 3) return pw;
+      }
+      return shuffleString(GEN_UPPER + GEN_LOWER + GEN_DIGITS + GEN_SYMBOLS + 'Xy9!kQ2mZ8vB4nW');
+    }
+    document.getElementById('password-generate').addEventListener('click', () => {
+      const password = document.getElementById('password');
+      const confirm = document.getElementById('password-confirm');
+      if (!password || !confirm) return;
+      const pw = generatePassword();
+      password.value = pw;
+      confirm.value = pw;
+      password.dispatchEvent(new Event('input', { bubbles: true }));
+      confirm.dispatchEvent(new Event('input', { bubbles: true }));
+      showToast(t('passwordGenerated'));
+    });
 
     document.getElementById('register-form').addEventListener('submit', async (e) => {
       e.preventDefault();
