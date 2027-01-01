@@ -36,14 +36,15 @@
       <form id="register-form" novalidate>
         <div class="form-group">
           <label for="email" data-i18n="emailLabel">郵箱</label>
-          <input type="email" id="email" required placeholder="your@email.com" autocomplete="email" aria-describedby="email-hint email-typo-hint" data-i18n-placeholder="emailPlaceholder">
+          <input type="email" id="email" required placeholder="your@email.com" autocomplete="email" aria-describedby="email-hint email-typo-hint email-required-hint" data-i18n-placeholder="emailPlaceholder">
           <p class="field-hint" id="email-hint" role="status"></p>
           <p class="field-hint" id="email-typo-hint" role="status"></p>
+          <p class="field-hint error" id="email-required-hint" role="status" hidden data-i18n="emailRequired">請輸入信箱</p>
         </div>
         <div class="form-group">
           <label for="password" data-i18n="passwordLabel">密碼</label>
           <div class="password-field">
-            <input type="password" id="password" required placeholder="至少12位字符" autocomplete="new-password" minlength="12" aria-describedby="password-hint caps-hint password-email-hint" data-i18n-placeholder="passwordPlaceholder">
+            <input type="password" id="password" required placeholder="至少12位字符" autocomplete="new-password" minlength="12" aria-describedby="password-hint caps-hint password-email-hint password-required-hint" data-i18n-placeholder="passwordPlaceholder">
             <button type="button" class="password-toggle" aria-pressed="false" aria-label="顯示密碼" title="顯示密碼">👁</button>
           </div>
           <button type="button" id="password-generate" class="btn btn-outline btn-sm" style="margin-top:10px;width:100%;" aria-label="生成隨機強密碼">
@@ -52,15 +53,17 @@
           <div class="password-meter" id="password-meter" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
           <p class="password-hint" id="password-hint" role="status"></p>
           <p class="password-hint" id="password-email-hint" role="status"></p>
+          <p class="password-hint error" id="password-required-hint" role="status" hidden data-i18n="passwordRequired">請輸入密碼</p>
           <p class="password-hint capslock-hint" id="caps-hint" role="status" hidden data-i18n="capsHint">大寫鎖定已開啟，密碼可能輸入錯誤</p>
         </div>
         <div class="form-group">
           <label for="password-confirm" data-i18n="confirmLabel">確認密碼</label>
           <div class="password-field">
-            <input type="password" id="password-confirm" required placeholder="再次輸入密碼" autocomplete="new-password" minlength="12" aria-describedby="password-confirm-hint caps-confirm-hint" data-i18n-placeholder="confirmPlaceholder">
+            <input type="password" id="password-confirm" required placeholder="再次輸入密碼" autocomplete="new-password" minlength="12" aria-describedby="password-confirm-hint caps-confirm-hint confirm-required-hint" data-i18n-placeholder="confirmPlaceholder">
             <button type="button" class="password-toggle" aria-pressed="false" aria-label="顯示密碼" title="顯示密碼">👁</button>
           </div>
           <p class="password-hint" id="password-confirm-hint" role="status"></p>
+          <p class="password-hint error" id="confirm-required-hint" role="status" hidden data-i18n="confirmRequired">請再次輸入密碼</p>
           <p class="password-hint capslock-hint" id="caps-confirm-hint" role="status" hidden data-i18n="capsHint">大寫鎖定已開啟，密碼可能輸入錯誤</p>
         </div>
         <div class="form-group" style="margin-top:16px;">
@@ -95,7 +98,8 @@
         captchaLoadFail:'人機驗證組件載入逾時，請重新整理頁面後重試',captchaRefresh:'重新整理頁面',
         registerSuccess:'註冊成功！',registerFail:'註冊失敗',networkError:'網路錯誤，請重試',themeDark:'切換深色主題',themeLight:'切換淺色主題',
         emailTypo:'您是不是要輸入 {d}？',typoApply:'改用 {d}',
-        genPassword:'生成強密碼',passwordGenerated:'已填入一組隨機強密碼（僅存在本頁，不會儲存），建議自行調整後再送出'
+        genPassword:'生成強密碼',passwordGenerated:'已填入一組隨機強密碼（僅存在本頁，不會儲存），建議自行調整後再送出',
+        emailRequired:'請輸入信箱',passwordRequired:'請輸入密碼',confirmRequired:'請再次輸入密碼'
       },
       'zh-CN': {
         pageTitle:'注册 - 资源分享站',home:'首页',login:'登录',register:'注册',createAccount:'创建账号',registerSub:'注册后即可永久跳过人机验证',
@@ -107,7 +111,8 @@
         captchaLoadFail:'人机验证组件加载超时，请刷新页面后重试',captchaRefresh:'刷新页面',
         registerSuccess:'注册成功！',registerFail:'注册失败',networkError:'网络错误，请重试',themeDark:'切换深色主题',themeLight:'切换浅色主题',
         emailTypo:'您是不是要输入 {d}？',typoApply:'改用 {d}',
-        genPassword:'生成强密码',passwordGenerated:'已填入一组随机强密码（仅存在本页，不会保存），建议自行调整后再提交'
+        genPassword:'生成强密码',passwordGenerated:'已填入一组随机强密码（仅存在本页，不会保存），建议自行调整后再提交',
+        emailRequired:'请输入邮箱',passwordRequired:'请输入密码',confirmRequired:'请再次输入密码'
       },
       'en-US': {
         pageTitle:'Sign up - ResourceHub',home:'Home',login:'Log in',register:'Sign up',createAccount:'Create account',registerSub:'Sign up to skip human verification forever',
@@ -119,7 +124,8 @@
         captchaLoadFail:'The verification widget timed out. Please refresh the page and try again.',captchaRefresh:'Refresh page',
         registerSuccess:'Registration successful!',registerFail:'Registration failed',networkError:'Network error. Please try again.',themeDark:'Switch to dark theme',themeLight:'Switch to light theme',
         emailTypo:'Did you mean {d}?',typoApply:'Use {d}',
-        genPassword:'Generate strong password',passwordGenerated:'A random strong password has been filled in (page only, never saved) — feel free to tweak it before submitting'
+        genPassword:'Generate strong password',passwordGenerated:'A random strong password has been filled in (page only, never saved) — feel free to tweak it before submitting',
+        emailRequired:'Please enter your email',passwordRequired:'Please enter your password',confirmRequired:'Please re-enter your password'
       }
     };
     let language = localStorage.getItem('siteLanguage') || 'zh-CN';
@@ -140,6 +146,7 @@
       updateEmailHint();
       updateEmailTypoHint();
       syncCaptchaLoadHint();
+      syncRequiredHints();
     }
     document.getElementById('language-select').addEventListener('change', (e) => {
       language = e.target.value;
@@ -549,6 +556,40 @@
       showToast(t('passwordGenerated'));
     });
 
+    /* Empty-field guards: show an inline required hint when a field is left
+       empty, hide it again as soon as the visitor types anything. */
+    function syncRequiredHints() {
+      const emailHint = document.getElementById('email-required-hint');
+      const passwordHint = document.getElementById('password-required-hint');
+      const confirmHint = document.getElementById('confirm-required-hint');
+      if (emailHint) emailHint.textContent = t('emailRequired');
+      if (passwordHint) passwordHint.textContent = t('passwordRequired');
+      if (confirmHint) confirmHint.textContent = t('confirmRequired');
+    }
+    function watchRequired(inputId, hintId) {
+      const input = document.getElementById(inputId);
+      const hint = document.getElementById(hintId);
+      if (!input || !hint) return;
+      const hide = () => { hint.hidden = true; input.classList.remove('input-error'); };
+      input.addEventListener('input', hide);
+      input.addEventListener('change', hide);
+    }
+    watchRequired('email', 'email-required-hint');
+    watchRequired('password', 'password-required-hint');
+    watchRequired('password-confirm', 'confirm-required-hint');
+    function showRequired(inputId, hintId) {
+      const input = document.getElementById(inputId);
+      const hint = document.getElementById(hintId);
+      if (!input || !hint) return false;
+      if (!input.value.trim()) {
+        hint.hidden = false;
+        input.classList.add('input-error');
+        input.focus();
+        return true;
+      }
+      return false;
+    }
+
     document.getElementById('register-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('submit-btn');
@@ -556,6 +597,13 @@
       const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
       const confirm = document.getElementById('password-confirm').value;
+
+      /* Empty-field guards: stop before hitting the network when a required
+         field is empty, and point the visitor at it with an inline hint. */
+      const emailEmpty = showRequired('email', 'email-required-hint');
+      const passwordEmpty = showRequired('password', 'password-required-hint');
+      const confirmEmpty = showRequired('password-confirm', 'confirm-required-hint');
+      if (emailEmpty || passwordEmpty || confirmEmpty) return;
 
       if (!validateEmail(email)) {
         showToast(t('emailInvalid'), true);
