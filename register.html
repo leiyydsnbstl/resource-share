@@ -33,7 +33,7 @@
       <h2 style="margin-bottom:8px;font-size:1.5rem;" data-i18n="createAccount">創建賬號</h2>
       <p style="color:var(--text-dim);margin-bottom:28px;" data-i18n="registerSub">註冊後即可永久跳過人機驗證</p>
 
-      <form id="register-form">
+      <form id="register-form" novalidate>
         <div class="form-group">
           <label for="email" data-i18n="emailLabel">郵箱</label>
           <input type="email" id="email" required placeholder="your@email.com" autocomplete="email" aria-describedby="email-hint email-typo-hint" data-i18n-placeholder="emailPlaceholder">
@@ -342,37 +342,35 @@
     document.getElementById('password-confirm').addEventListener('input', updateConfirmHint);
     document.getElementById('password').addEventListener('input', updateConfirmHint);
 
-    /* Password visibility toggle shared by auth pages. */
-    function setupPasswordToggle(inputId, button) {
-      const input = document.getElementById(inputId);
-      if (!input || !button) return;
-      function sync() {
-        const shown = input.type === 'text';
-        button.setAttribute('aria-pressed', String(shown));
-        const label = shown ? t('hidePassword') : t('showPassword');
-        button.setAttribute('aria-label', label);
-        button.setAttribute('title', label);
-      }
-      button.addEventListener('click', () => {
-        input.type = input.type === 'password' ? 'text' : 'password';
-        input.focus();
-        sync();
-      });
-      sync();
-    }
-    function syncPasswordToggleLabels() {
-      document.querySelectorAll('.password-toggle').forEach(btn => {
-        const field = btn.closest('.password-field');
-        const input = field ? field.querySelector('input') : null;
-        if (!input) return;
-        const shown = input.type === 'text';
-        const label = shown ? t('hidePassword') : t('showPassword');
+    /* Linked password visibility: the two fields hold the same password, so
+       revealing one reveals both. Toggling either eye switches both fields and
+       keeps both buttons' aria-pressed and labels in sync. */
+    let revealShared = false;
+    function syncRevealState() {
+      document.querySelectorAll('.password-field').forEach(field => {
+        const input = field.querySelector('input');
+        const btn = field.querySelector('.password-toggle');
+        if (!input || !btn) return;
+        input.type = revealShared ? 'text' : 'password';
+        btn.setAttribute('aria-pressed', String(revealShared));
+        const label = revealShared ? t('hidePassword') : t('showPassword');
         btn.setAttribute('aria-label', label);
         btn.setAttribute('title', label);
       });
     }
-    setupPasswordToggle('password', document.querySelectorAll('.password-toggle')[0]);
-    setupPasswordToggle('password-confirm', document.querySelectorAll('.password-toggle')[1]);
+    document.querySelectorAll('.password-toggle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        revealShared = !revealShared;
+        syncRevealState();
+        const field = btn.closest('.password-field');
+        const input = field ? field.querySelector('input') : null;
+        if (input) input.focus();
+      });
+    });
+    syncRevealState();
+    function syncPasswordToggleLabels() {
+      syncRevealState();
+    }
 
     /* Caps-lock warning: live hint while typing in each password field. */
     function setupCapsLockWarning(inputId, hintId) {
